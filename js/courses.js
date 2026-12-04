@@ -56,6 +56,7 @@ window.CFD_LABS = {
     { id: 'w07', title: 'Лаба 7 · Квадратуры и метод Рунге — Кутты', href: 'nm/w07-lab.html', total: 2, pass: 2 },
     { id: 'w08', title: 'Лаба 8 · Метод Монте-Карло', href: 'nm/w08-lab.html', total: 2, pass: 2 },
     { id: 'w10', title: 'Лаба 10 · Обусловленность и итерационные методы', href: 'nm/w10-lab.html', total: 2, pass: 2 },
+    { id: 'w11', title: 'Лаба 11 · Нелинейные уравнения и системы', href: 'nm/w11-lab.html', total: 2, pass: 2 },
     // standalone: вне цепочки зачётов (не требует зачёта предыдущей и не открывается вместе с ней).
     { id: 'k1', title: 'Полусеместровое задание · §1–§5', href: 'nm/k1-lab.html', total: 3, pass: 2, standalone: true },
   ],

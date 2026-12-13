@@ -778,7 +778,7 @@ if (location.search.indexOf('embedded=1') !== -1) {
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="js/firebase-config.js?v=20260907g"></script>
-<script src="js/courses.js?v=20261203"></script>
+<script src="js/courses.js?v=20261213"></script>
 <script src="js/enrollments.js?v=20260907g"></script>
 <script src="js/homework.js?v=20261110c"></script>
 <script src="js/attendance.js?v=20260907g"></script>
@@ -3268,6 +3268,8 @@ function renderGrades() {
     </div>`;
   }
 
+  const noWG = cid => !!((window.CFD_COURSE_BY_ID || {})[cid] || {}).noWorkGroups;
+
   function row(u, cid, docId, isLegacy) {
     const fio = u.fio || u.email;
     const sg = u.studyGroup || '—';
@@ -3281,7 +3283,7 @@ function renderGrades() {
     return `<tr>
       <td style="font-weight:600">${fio}</td>
       <td style="font-size:.82rem">${sg}</td>
-      <td>${rgHtml}</td>
+      ${noWG(cid) ? '' : `<td>${rgHtml}</td>`}
       <td>${cid ? progressCell(u.uid, cid) : '<span style="color:var(--text3);font-size:.72rem">—</span>'}</td>
       ${scheme.parts.map(p => `<td><input type="number" min="0" max="${p.max}" value="${val(p.key)}" class="grade-input" id="${p.key}-${docId}" onchange="autoSaveGrade('${docId}')" oninput="debounceSaveGrade('${docId}')"></td>`).join('')}
       <td class="grade-total" style="font-weight:700;text-align:center">${gradeTotalHtml(g, scheme)}</td>
@@ -3300,7 +3302,7 @@ function renderGrades() {
       if (_currentAdminCourses !== null && _currentAdminCourses.indexOf(cid) === -1) continue;
       if (!byCourse[cid]) byCourse[cid] = {};
       const cg = u.courseGroups || {};
-      const gkey = cg[cid] || '__no-group__';
+      const gkey = noWG(cid) ? '__all__' : (cg[cid] || '__no-group__');
       if (!byCourse[cid][gkey]) byCourse[cid][gkey] = [];
       byCourse[cid][gkey].push(u);
     }
@@ -3340,7 +3342,7 @@ function renderGrades() {
         <div style="padding:.4rem .8rem .8rem">`;
       for (const gk of groupKeys) {
         const users = groups[gk].slice().sort((a, b) => (a.fio||a.email||'').localeCompare(b.fio||b.email||''));
-        const gLabel = gk === '__no-group__' ? '(без рабочей группы)' : ('Группа ' + gk.replace('group_', '№'));
+        const gLabel = gk === '__all__' ? 'Все студенты' : gk === '__no-group__' ? '(без рабочей группы)' : ('Группа ' + gk.replace('group_', '№'));
         out += `<details open style="margin-bottom:.35rem;background:var(--card,#fff);border:1px solid var(--border);border-radius:5px">
           <summary style="cursor:pointer;padding:.4rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text2)">
             📂 ${gLabel} <span style="color:var(--text3);margin-left:.3rem">— ${users.length} студ.</span>
@@ -3350,7 +3352,7 @@ function renderGrades() {
               <thead><tr>
                 <th style="min-width:200px">ФИО</th>
                 <th style="min-width:100px">Уч. группа</th>
-                <th>Раб. гр.</th>
+                ${noWG(cid) ? '' : '<th>Раб. гр.</th>'}
                 <th style="min-width:130px">Прогресс</th>
                 ${cfdGradeScheme(cid).parts.map(p => `<th>${p.label} (${p.max})</th>`).join('')}
                 <th>Итого (100)${cfdGradeScheme(cid).admit ? '<div style="font-weight:400;font-size:.68rem">допуск: полусеместровые ≥ ' + cfdGradeScheme(cid).admit.min + '</div>' : ''}</th>
@@ -3381,7 +3383,7 @@ function renderGrades() {
   }
 
   card.innerHTML = `<h3>Индивидуальные оценки</h3>
-    <p style="font-size:.85rem;color:var(--text2);margin-bottom:.8rem">Итого 100 баллов: полусеместровые 1 и 2 — по 25 баллов, зачёт или экзамен — до 50 баллов. <strong>Численные методы:</strong> допуск к экзамену при сумме полусеместровых не меньше 30. Раскладка по <em>курсам</em> и <em>рабочим группам</em>; сводная ведомость по учебным группам — на вкладке «Ведомость».</p>
+    <p style="font-size:.85rem;color:var(--text2);margin-bottom:.8rem">Итого 100 баллов: полусеместровые 1 и 2 — по 25 баллов, зачёт или экзамен — до 50 баллов. <strong>Численные методы:</strong> допуск к экзамену при сумме полусеместровых не меньше 30. Раскладка по <em>курсам</em> и <em>рабочим группам</em> (у численных методов рабочих групп нет — общий список); сводная ведомость по учебным группам — на вкладке «Ведомость».</p>
     ${out}`;
 }
 

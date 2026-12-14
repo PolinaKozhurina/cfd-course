@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru" data-course="sem1">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>§18. Слайды · Метод Ошера</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/slides-sem1.css">
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']], tags: 'ams' },
+  options: { skipHtmlTags: ['script','noscript','style','textarea'] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<script src="../js/slide-tools.js"></script>
+<style>
+.slide.title{background:var(--bg)}
+.slide.title .sub{letter-spacing:0;text-transform:none;font-family:'Source Serif 4',serif;font-size:1.05rem}
+.figure svg{display:block;margin:0 auto;max-width:100%!important;height:auto}
+.figure{margin:.3rem auto}
+.problem{background:#fff;border:1px solid var(--border);border-left:4px solid var(--accent2);border-radius:0 6px 6px 0;padding:.6rem .95rem;margin:.5rem 0;font-size:.95em}
+.slide .step{background:#fff;border:1px solid var(--border);border-left:4px solid var(--accent3);border-radius:0 6px 6px 0;padding:.35rem .9rem;margin:.4rem 0;font-size:.92em}
+.slide .step .h{font-weight:700;color:var(--accent3);font-size:.92em}
+.slide .step p{margin:.1rem 0}.slide .step .eq{margin:.15rem 0}
+ol.res{margin:.3rem 0 .3rem 1.4rem;font-size:.93em;line-height:1.42}ol.res li{margin-bottom:.3rem}
+ol.algo{counter-reset:a;list-style:none;margin:.4rem 0}ol.algo li{counter-increment:a;position:relative;background:#fff;border:1px solid var(--border);border-radius:6px;padding:.42rem .9rem .42rem 2.7rem;margin-bottom:.4rem;font-size:.95em}
+ol.algo li::before{content:counter(a);position:absolute;left:.8rem;top:.42rem;font-weight:700;color:var(--accent)}
+table.num td:not(:first-child),table.num th:not(:first-child){text-align:right;white-space:nowrap}
+table.sum.tight td,table.sum.tight th{padding:.1rem .5rem}
+table.sum th{text-transform:none;letter-spacing:.01em;font-family:inherit;font-size:.95em;font-weight:600}
+.definition{min-height:5.4rem}.theorem{min-height:3.8rem}.theorem.st{min-height:4.7rem}.theorem.st::before{content:'Утверждение';font-size:.42rem;letter-spacing:.06em}
+.slide mjx-container[display="true"]{margin:.3em 0!important}
+.eq{margin:.45rem 0}p{margin-bottom:.5rem}
+.time{display:inline-block;font-size:.85rem;color:var(--accent2);border:1px solid var(--accent2);border-radius:1rem;padding:.05rem .7rem;margin-bottom:.5rem}
+</style>
+</head>
+<body>
+<div class="progress"><div class="fill" id="progressFill"></div></div>
+
+<!-- 1 -->
+<section class="slide title">
+<div class="course">Семестр 1 · Газодинамика</div>
+<h1>Метод Ошера: интегрирование по пути в пространстве состояний</h1>
+<div class="sub">§18</div>
+
+</section>
+
+<!-- 2 -->
+<section class="slide">
+<div class="slide-num">§18.1 · Часть I. Одно уравнение</div>
+<h2>Разделение потока по направлению переноса</h2>
+<p>Функция потока представляется суммой неубывающей и невозрастающей частей:</p>
+<div class="eq">\[f(u)=f^+(u)+f^-(u),\qquad (f^+)'=\max(f',0)\ge0,\quad (f^-)'=\min(f',0)\le0.\tag{18.1}\]</div>
+<p>Часть \(f^+\) переносит возмущения вправо, и на грани берётся её значение слева. Часть \(f^-\) переносит возмущения влево, и берётся значение справа:</p>
+<div class="eq">\[\hat f(u_L,u_R)=f^+(u_L)+f^-(u_R).\tag{18.2}\]</div>
+<div class="step"><div class="h">Приведение к общему виду (16.5)</div>
+<p>Так как \(|f'|=(f^+)'-(f^-)'\), интеграл от \(|f'|\) равен \(\Delta f^+-\Delta f^-\), и</p>
+<div class="eq">\[\hat f=\frac12\bigl[f(u_L)+f(u_R)\bigr]-\frac12\int_{u_L}^{u_R}|f'(u)|\,du.\tag{18.3}\]</div></div>
+<div class="example"><span class="lbl">Уравнение Хопфа</span>\(f=\tfrac{u^2}2\): \(f^+=\tfrac12\max(u,0)^2\), \(f^-=\tfrac12\min(u,0)^2\).</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+<div class="slide-num">§18.2 · Часть I. Одно уравнение</div>
+<h2>Сравнение вязкости потоков Роу и Ошера</h2>
+<div class="figure"><svg viewBox="0 0 860 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Вязкость потоков Роу и Ошера как площади под графиком характеристической скорости" style="width:36rem;font-family:'Source Serif 4',Georgia,serif"><line x1="50.0" y1="233.3" x2="390.0" y2="233.3" stroke="#e3dacb" stroke-width="0.8"/><text x="43.0" y="237.8" font-size="13" text-anchor="end" fill="#6b5d4f">−1</text><line x1="50.0" y1="150.0" x2="390.0" y2="150.0" stroke="#e3dacb" stroke-width="0.8"/><text x="43.0" y="154.5" font-size="13" text-anchor="end" fill="#6b5d4f">0</text><line x1="50.0" y1="66.7" x2="390.0" y2="66.7" stroke="#e3dacb" stroke-width="0.8"/><text x="43.0" y="71.2" font-size="13" text-anchor="end" fill="#6b5d4f">1</text><line x1="50.0" y1="250.0" x2="390.0" y2="250.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="50.0" y1="50.0" x2="50.0" y2="250.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="220.0" y="28.0" font-size="16" text-anchor="middle" fill="#2c2419">Роу: модуль суммы площадей</text><line x1="50.0" y1="150.0" x2="390.0" y2="150.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="390.0" y="169.0" font-size="15" text-anchor="end" fill="#2c2419"><tspan font-style="italic">u</tspan></text><path d="M220.0 150.0L341.4 150.0L341.4 66.7Z" fill="#1a6b5a" fill-opacity="0.35"/><path d="M98.6 150.0L98.6 233.3L220.0 150.0Z" fill="#b44a2d" fill-opacity="0.35"/><path d="M74.3 250.0L365.7 50.0" fill="none" stroke="#3a5ba0" stroke-width="2" stroke-linejoin="round"/><text x="345.4" y="169.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">u<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="94.6" y="142.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">u<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="305.0" y="131.7" font-size="15" text-anchor="middle" fill="#1a6b5a" font-weight="700">+½</text><text x="135.0" y="180.0" font-size="15" text-anchor="middle" fill="#b44a2d" font-weight="700">−½</text><text x="220.0" y="284.0" font-size="16" text-anchor="middle" fill="#2c2419">|½ − ½| = 0</text><line x1="480.0" y1="233.3" x2="820.0" y2="233.3" stroke="#e3dacb" stroke-width="0.8"/><text x="473.0" y="237.8" font-size="13" text-anchor="end" fill="#6b5d4f">−1</text><line x1="480.0" y1="150.0" x2="820.0" y2="150.0" stroke="#e3dacb" stroke-width="0.8"/><text x="473.0" y="154.5" font-size="13" text-anchor="end" fill="#6b5d4f">0</text><line x1="480.0" y1="66.7" x2="820.0" y2="66.7" stroke="#e3dacb" stroke-width="0.8"/><text x="473.0" y="71.2" font-size="13" text-anchor="end" fill="#6b5d4f">1</text><line x1="480.0" y1="250.0" x2="820.0" y2="250.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="480.0" y1="50.0" x2="480.0" y2="250.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="650.0" y="28.0" font-size="16" text-anchor="middle" fill="#2c2419">Ошер: сумма модулей</text><line x1="480.0" y1="150.0" x2="820.0" y2="150.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="820.0" y="169.0" font-size="15" text-anchor="end" fill="#2c2419"><tspan font-style="italic">u</tspan></text><path d="M650.0 150.0L771.4 150.0L771.4 66.7Z" fill="#1a6b5a" fill-opacity="0.35"/><path d="M528.6 150.0L528.6 66.7L650.0 150.0Z" fill="#b44a2d" fill-opacity="0.35"/><path d="M504.3 250.0L795.7 50.0" fill="none" stroke="#3a5ba0" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5,4"/><path d="M504.3 50.0L650.0 150.0L795.7 50.0" fill="none" stroke="#3a5ba0" stroke-width="2.4" stroke-linejoin="round"/><text x="775.4" y="169.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">u<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="524.6" y="169.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">u<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="735.0" y="131.7" font-size="15" text-anchor="middle" fill="#1a6b5a" font-weight="700">+½</text><text x="565.0" y="131.7" font-size="15" text-anchor="middle" fill="#b44a2d" font-weight="700">+½</text><text x="650.0" y="284.0" font-size="16" text-anchor="middle" fill="#2c2419">½ + ½ = 1</text></svg><div class="caption">Уравнение Хопфа, \(u_L=-1\), \(u_R=1\): площадь под графиком \(f'(u)=u\).</div></div>
+<p>Наклон хорды выражается через тот же интеграл: \(\tilde a\,(u_R-u_L)=\int f'\,du\). Поэтому вязкость потока Роу есть <strong>модуль интеграла</strong>, а потока Ошера — <strong>интеграл от модуля</strong>:</p>
+<div class="eq">\[\left|\int_{u_L}^{u_R}f'(u)\,du\right|\ \le\ \left|\int_{u_L}^{u_R}|f'(u)|\,du\right|.\tag{18.4}\]</div>
+<p>Вязкость потока Ошера не меньше вязкости потока Роу. Они совпадают, если \(f'\) не меняет знака между \(u_L\) и \(u_R\).</p>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+<div class="slide-num">§18.2 · Часть I. Одно уравнение</div>
+<h2>Четыре случая для уравнения Хопфа</h2>
+<table class="sum">
+<tr><th>\(u_L\)</th><th>\(u_R\)</th><th>Точное решение</th><th>Точный поток</th><th>Роу без поправки</th><th>Ошер</th></tr>
+<tr><td>2</td><td>1</td><td>ударная волна, \(D=1{,}5\)</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>1</td><td>2</td><td>волна разрежения, \(u\gt0\)</td><td>0,5</td><td>0,5</td><td>0,5</td></tr>
+<tr><td>−1</td><td>1</td><td>волна разрежения со звуковой точкой</td><td>0</td><td><strong>0,5</strong></td><td>0</td></tr>
+<tr><td>1</td><td>−1</td><td>неподвижная ударная волна</td><td>0,5</td><td>0,5</td><td><strong>1</strong></td></tr>
+</table>
+<div class="pair">
+<div class="h"><span class="lbl">Поток Роу</span><p>Неверен в волне разрежения со звуковой точкой. Вязкость недостаточна, схема допускает нефизическое решение.</p></div>
+<div class="e"><span class="lbl">Поток Ошера</span><p>Неверен на ударной волне, проходящей через звуковую точку. Вязкость избыточна, фронт размывается на несколько ячеек.</p></div>
+</div>
+<div class="verdict"><strong>Вывод.</strong> Методы ошибаются в противоположных случаях. Погрешность потока Ошера не нарушает сходимости к физическому решению.</div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+<div class="slide-num">§18.3 · Часть I. Одно уравнение</div>
+<h2>E-поток</h2>
+<div class="definition"><strong>Определение.</strong> Численный поток \(\hat f(u_L,u_R)\) называется <strong>E-потоком</strong> (Ошер, 1984), если для всех \(u\) между \(u_L\) и \(u_R\)
+<div class="eq">\[\operatorname{sign}(u_R-u_L)\,\bigl[\hat f(u_L,u_R)-f(u)\bigr]\le0.\tag{18.5}\]</div></div>
+<p><strong>Смысл условия.</strong> При \(u_L\lt u_R\) численный поток не больше наименьшего значения \(f\) на отрезке \([u_L,u_R]\). При \(u_L\gt u_R\) он не меньше наибольшего значения. Поток Годунова принимает в точности эти значения, поэтому вязкость E-потока не меньше вязкости потока Годунова.</p>
+<p><strong>Роль.</strong> Для консервативных схем с таким потоком доказано, что предельное решение удовлетворяет энтропийному условию. Порядок этих схем не выше первого.</p>
+<div class="example"><span class="lbl">Поток Роу</span>При \(u_L=-1\), \(u_R=1\) и \(u=0\) разность \(\hat f-f(0)=\tfrac12\gt0\). Условие (18.5) нарушено, поток Роу без поправки не является E-потоком.</div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+<div class="slide-num">§18.3 · Часть I. Одно уравнение</div>
+<h2>Энтропийное свойство потока Ошера</h2>
+<div class="theorem"><strong>Теорема.</strong> Поток \(\hat f=f^+(u_L)+f^-(u_R)\) является E-потоком.</div>
+<div class="proof"><strong>Доказательство.</strong> Так как \(f=f^++f^-\), для любого \(u\)
+<div class="eq">\[\hat f-f(u)=\bigl[f^+(u_L)-f^+(u)\bigr]+\bigl[f^-(u_R)-f^-(u)\bigr].\]</div>
+<p><strong>Случай \(u_L\le u\le u_R\).</strong> Первая скобка неположительна: \(f^+\) не убывает и \(u_L\le u\). Вторая неположительна: \(f^-\) не возрастает и \(u_R\ge u\). Сумма неположительна.</p>
+<p style="margin-bottom:0"><strong>Случай \(u_R\le u\le u_L\).</strong> Обе скобки неотрицательны, сумма неотрицательна, а \(\operatorname{sign}(u_R-u_L)=-1\). Условие (18.5) выполнено. \(\square\)</p></div>
+<p><strong>Следствие.</strong> Метод Ошера не допускает скачков разрежения, и энтропийная поправка не требуется.</p>
+<div class="bridge">Далее та же конструкция переносится на <strong>систему уравнений</strong>: вместо отрезка \([u_L,u_R]\) появляется путь в пространстве состояний.</div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+<div class="slide-num">§18.4 · Часть II. Газовая динамика</div>
+<h2>Интеграл в пространстве состояний</h2>
+<p>Матрица Якоби разделяется по знакам собственных значений. Если \(\mathbf A=\mathbf R\boldsymbol\Lambda\mathbf R^{-1}\), то</p>
+<div class="eq">\[\mathbf A=\mathbf A^++\mathbf A^-,\qquad \mathbf A^\pm=\mathbf R\boldsymbol\Lambda^\pm\mathbf R^{-1},\qquad \lambda_k^+=\max(\lambda_k,0),\quad\lambda_k^-=\min(\lambda_k,0).\tag{18.6}\]</div>
+<p>Для одного уравнения \(\hat f=f(u_L)+\int_{u_L}^{u_R}(f^-)'\,du\). По аналогии</p>
+<div class="eq">\[\hat{\mathbf F}=\mathbf F_L+\int_{\mathbf Q_L}^{\mathbf Q_R}\mathbf A^-(\mathbf Q)\,d\mathbf Q.\tag{18.7}\]</div>
+<div class="pair">
+<div class="h"><span class="lbl">Интеграл от A</span><p>\(\int\mathbf A\,d\mathbf Q=\mathbf F_R-\mathbf F_L\). От пути не зависит, так как \(\mathbf A\) — матрица Якоби потока \(\mathbf F\).</p></div>
+<div class="e"><span class="lbl">Интеграл от A⁻</span><p>Зависит от пути, так как \(\mathbf A^-\), вообще говоря, не является матрицей Якоби какой-либо функции.</p></div>
+</div>
+<div class="verdict"><strong>Следствие.</strong> Выбор пути от \(\mathbf Q_L\) к \(\mathbf Q_R\) — часть определения метода.</div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+<div class="slide-num">§18.5 · Часть II. Газовая динамика</div>
+<h2>Путь из дуг</h2>
+<div class="figure"><svg viewBox="0 0 700 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Путь Ошера в пространстве состояний: три дуги, две промежуточные и звуковая точка" style="width:31rem;font-family:'Source Serif 4',Georgia,serif"><path d="M70.0 180.0L73.0 175.3L76.1 170.7L79.3 166.2L82.6 161.9L85.9 157.6L89.3 153.4L92.8 149.4L96.4 145.4L100.0 141.6L103.8 137.8L107.5 134.2L111.4 130.7L115.3 127.2L119.3 123.9L123.4 120.7L127.6 117.6L131.8 114.6L136.2 111.7L140.5 108.9L145.0 106.2L149.5 103.7L154.2 101.2L158.8 98.9L163.6 96.6L168.4 94.5L173.4 92.4L178.3 90.5L183.4 88.7L188.5 86.9L193.8 85.3L199.0 83.8L204.4 82.4L209.8 81.1L215.4 79.9L220.9 78.8L226.6 77.9L232.3 77.0L238.2 76.2L244.0 75.6L250.0 75.0" fill="none" stroke="#3a5ba0" stroke-width="3" stroke-linejoin="round"/><path d="M250.0 75.0L255.0 73.0L260.0 71.2L265.0 69.5L270.0 67.8L275.0 66.2L280.0 64.8L285.0 63.4L290.0 62.2L295.0 61.1L300.0 60.0L305.0 59.0L310.0 58.2L315.0 57.5L320.0 56.8L325.0 56.2L330.0 55.8L335.0 55.5L340.0 55.2L345.0 55.0L350.0 55.0L355.0 55.0L360.0 55.2L365.0 55.5L370.0 55.8L375.0 56.2L380.0 56.8L385.0 57.5L390.0 58.2L395.0 59.0L400.0 60.0L405.0 61.1L410.0 62.2L415.0 63.5L420.0 64.8L425.0 66.2L430.0 67.8L435.0 69.5L440.0 71.2L445.0 73.1L450.0 75.0" fill="none" stroke="#1a6b5a" stroke-width="3" stroke-linejoin="round"/><path d="M450.0 75.0L456.0 75.6L461.8 76.2L467.7 77.0L473.4 77.9L479.1 78.8L484.6 79.9L490.2 81.1L495.6 82.4L501.0 83.8L506.2 85.3L511.5 86.9L516.6 88.6L521.7 90.5L526.6 92.4L531.6 94.5L536.4 96.6L541.2 98.9L545.9 101.2L550.5 103.7L555.0 106.2L559.5 108.9L563.9 111.7L568.2 114.6L572.4 117.6L576.6 120.7L580.6 123.9L584.7 127.2L588.6 130.7L592.5 134.2L596.2 137.8L600.0 141.6L603.6 145.4L607.2 149.4L610.6 153.4L614.1 157.6L617.4 161.9L620.7 166.2L623.9 170.7L627.0 175.3L630.0 180.0" fill="none" stroke="#b44a2d" stroke-width="3" stroke-linejoin="round"/><circle cx="70.0" cy="180.0" r="5" fill="#2c2419"/><circle cx="250.0" cy="75.0" r="5" fill="#2c2419"/><circle cx="450.0" cy="75.0" r="5" fill="#2c2419"/><circle cx="630.0" cy="180.0" r="5" fill="#2c2419"/><circle cx="127.6" cy="117.6" r="5" fill="#c2700f"/><text x="117.6" y="109.6" font-size="16" text-anchor="end" fill="#c2700f"><tspan font-style="italic">Q<tspan dy="4.5" font-size="11.8">SL</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="70.0" y="207.0" font-size="17" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="12.6">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="250.0" y="107.0" font-size="17" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="12.6">A</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="450.0" y="107.0" font-size="17" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="12.6">B</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="630.0" y="207.0" font-size="17" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="12.6">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="215.0" y="160.0" font-size="15" text-anchor="start" fill="#3a5ba0">дуга 1: <tspan font-style="italic">λ</tspan> = <tspan font-style="italic">u − a</tspan></text><text x="350.0" y="38.0" font-size="15" text-anchor="middle" fill="#1a6b5a">дуга 2: <tspan font-style="italic">λ</tspan> = <tspan font-style="italic">u</tspan></text><text x="490.0" y="160.0" font-size="15" text-anchor="end" fill="#b44a2d">дуга 3: <tspan font-style="italic">λ</tspan> = <tspan font-style="italic">u + a</tspan></text></svg><div class="caption">Состояния \(\mathbf Q_A\) и \(\mathbf Q_B\) имеют одинаковые скорость и давление; \(\mathbf Q_{SL}\) — звуковая точка первой дуги, если она существует.</div></div>
+<p>Путь составляется из трёх дуг. На дуге с номером \(k\) касательная направлена вдоль собственного вектора: \(d\mathbf Q\parallel\mathbf r_k\). Матрицы действуют на такой вектор как числа:</p>
+<div class="eq">\[\mathbf A\,d\mathbf Q=\lambda_k\,d\mathbf Q=d\mathbf F,\qquad \mathbf A^-d\mathbf Q=\lambda_k^-d\mathbf Q=\begin{cases}d\mathbf F,&\lambda_k\lt0,\\0,&\lambda_k\ge0.\end{cases}\]</div>
+<p>Интеграл по дуге равен приращению потока \(\mathbf F\) на том её участке, где \(\lambda_k\lt0\). Численное интегрирование не требуется.</p>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+<div class="slide-num">§18.5 · Часть II. Газовая динамика</div>
+<h2>Интеграл по одной дуге</h2>
+<p>На каждой дуге \(\lambda_k\) меняет знак не более одного раза. Состояние, в котором \(\lambda_k=0\), называется <strong>звуковой точкой</strong> дуги; поток в ней обозначается \(\mathbf F_S\). Для дуги от \(\mathbf Q_a\) до \(\mathbf Q_b\)</p>
+<div class="eq">\[\int_{\mathbf Q_a}^{\mathbf Q_b}\mathbf A^-d\mathbf Q=\begin{cases}0,&\lambda_a\ge0,\ \lambda_b\ge0,\\ \mathbf F_b-\mathbf F_a,&\lambda_a\le0,\ \lambda_b\le0,\\ \mathbf F_b-\mathbf F_S,&\lambda_a\gt0\gt\lambda_b,\\ \mathbf F_S-\mathbf F_a,&\lambda_a\lt0\lt\lambda_b.\end{cases}\tag{18.8}\]</div>
+<table class="sum">
+<tr><th>Случай</th><th>Участок, где \(\lambda_k\lt0\)</th><th>Пример</th></tr>
+<tr><td>1</td><td>отсутствует</td><td>дуга 3 в задаче Сода</td></tr>
+<tr><td>2</td><td>вся дуга</td><td>дуга 1 в задаче Сода</td></tr>
+<tr><td>3</td><td>от звуковой точки до \(\mathbf Q_b\)</td><td>сжатие с переходом через скорость звука</td></tr>
+<tr><td>4</td><td>от \(\mathbf Q_a\) до звуковой точки</td><td>волна разрежения в тесте Торо 1</td></tr>
+</table>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+<div class="slide-num">§18.6 · Часть II. Газовая динамика</div>
+<h2>Промежуточные состояния</h2>
+<table class="sum">
+<tr><th>Дуга</th><th>Постоянные величины</th><th>Соотношения, \(z=\tfrac{\gamma-1}{2\gamma}\)</th></tr>
+<tr><td>1, \(\lambda=u-a\)</td><td>\(p/\rho^\gamma\) и \(u+\tfrac{2a}{\gamma-1}\)</td><td>\(u_*+\tfrac{2a_A}{\gamma-1}=u_L+\tfrac{2a_L}{\gamma-1},\quad a_A=a_L(p_*/p_L)^z\)</td></tr>
+<tr><td>2, \(\lambda=u\)</td><td>\(u\) и \(p\)</td><td>\(u_A=u_B=u_*,\quad p_A=p_B=p_*\)</td></tr>
+<tr><td>3, \(\lambda=u+a\)</td><td>\(p/\rho^\gamma\) и \(u-\tfrac{2a}{\gamma-1}\)</td><td>\(u_*-\tfrac{2a_B}{\gamma-1}=u_R-\tfrac{2a_R}{\gamma-1},\quad a_B=a_R(p_*/p_R)^z\)</td></tr>
+</table>
+<p>Вычитание первого соотношения из третьего исключает \(u_*\), и давление находится явно:</p>
+<div class="eq">\[p_*=\left[\frac{a_L+a_R-\frac{\gamma-1}2(u_R-u_L)}{a_L/p_L^{\,z}+a_R/p_R^{\,z}}\right]^{1/z},\qquad \rho_A=\rho_L\Bigl(\frac{p_*}{p_L}\Bigr)^{1/\gamma},\quad \rho_B=\rho_R\Bigl(\frac{p_*}{p_R}\Bigr)^{1/\gamma}.\tag{18.9}\]</div>
+<div class="note"><span class="lbl">Что упрощено</span>Обе крайние волны считаются волнами разрежения. Ударная волна заменяется изэнтропическим сжатием, поэтому уравнение для давления решается без итераций.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+<div class="slide-num">§18.7 · Часть II. Газовая динамика</div>
+<h2>Звуковые точки</h2>
+<div class="step"><div class="h">Дуга 1: \(u-a=0\) и \(u+\tfrac{2a}{\gamma-1}=u_L+\tfrac{2a_L}{\gamma-1}\)</div>
+<p>При \(u=a\) левая часть инварианта равна \(\tfrac{\gamma+1}{\gamma-1}a\), откуда</p>
+<div class="eq">\[u_{SL}=a_{SL}=\frac{\gamma-1}{\gamma+1}u_L+\frac{2a_L}{\gamma+1},\qquad \rho_{SL}=\rho_L\Bigl(\frac{a_{SL}}{a_L}\Bigr)^{\frac2{\gamma-1}},\qquad p_{SL}=p_L\Bigl(\frac{\rho_{SL}}{\rho_L}\Bigr)^\gamma.\tag{18.10}\]</div></div>
+<div class="step"><div class="h">Дуга 3: \(u+a=0\) и \(u-\tfrac{2a}{\gamma-1}=u_R-\tfrac{2a_R}{\gamma-1}\)</div>
+<div class="eq">\[u_{SR}=-a_{SR}=\frac{\gamma-1}{\gamma+1}u_R-\frac{2a_R}{\gamma+1},\qquad \rho_{SR}=\rho_R\Bigl(\frac{a_{SR}}{a_R}\Bigr)^{\frac2{\gamma-1}},\qquad p_{SR}=p_R\Bigl(\frac{\rho_{SR}}{\rho_R}\Bigr)^\gamma.\tag{18.11}\]</div></div>
+<p><strong>Дуга 2.</strong> Скорость \(\lambda_2=u_*\) постоянна вдоль дуги, звуковых точек нет.</p>
+<p>Звуковая точка вычисляется, только если \(\lambda_k\) имеет разные знаки на концах дуги.</p>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+<div class="slide-num">§18.8 · Часть II. Газовая динамика</div>
+<h2>Алгоритм</h2>
+<p><strong>Вход:</strong> \((\rho,u,p)_L\) и \((\rho,u,p)_R\). <strong>Результат:</strong> поток \(\hat{\mathbf F}\) на грани.</p>
+<ol class="algo">
+<li>Вычислить \(p_*\), \(\rho_A\), \(\rho_B\) по (18.9), затем \(a_A\), \(a_B\) и \(u_*=u_L+\tfrac2{\gamma-1}(a_L-a_A)\).</li>
+<li>Положить \(\hat{\mathbf F}=\mathbf F_L\).</li>
+<li><strong>Дуга 1.</strong> По знакам \(u_L-a_L\) и \(u_*-a_A\) прибавить интеграл (18.8). При смене знака использовать точку (18.10).</li>
+<li><strong>Дуга 2.</strong> Если \(u_*\lt0\), прибавить \(\mathbf F_B-\mathbf F_A\).</li>
+<li><strong>Дуга 3.</strong> По знакам \(u_*+a_B\) и \(u_R+a_R\) прибавить интеграл (18.8). При смене знака использовать точку (18.11).</li>
+</ol>
+<p>Итераций нет, но формулы (18.9) содержат дробные степени. Время вычисления потока — 60–63 нс: в 1,8–2,7 раза меньше, чем у точного решателя, и примерно втрое больше, чем у HLLC.</p>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+<div class="slide-num">§18.9 · Часть II. Газовая динамика</div>
+<h2>Пример: задача Сода</h2>
+<div class="step"><div class="h">Шаг 1. Промежуточные состояния по (18.9)</div>
+<div class="eq">\[p_*=0{,}3068,\qquad u_*=0{,}9189,\qquad \rho_A=0{,}4300,\qquad a_A=0{,}9994.\]</div>
+<p>Точные значения: \(p_*=0{,}3031\), \(u_*=0{,}9275\).</p></div>
+<div class="step"><div class="h">Шаг 2. Знаки характеристических скоростей</div>
+<table class="sum" style="margin:.2rem 0"><tr><th>Дуга</th><th>На концах дуги</th><th>Вклад в поток</th></tr>
+<tr><td>1, \(u-a\)</td><td>\(-1{,}1832\) и \(-0{,}0805\)</td><td>\(\mathbf F_A-\mathbf F_L\)</td></tr>
+<tr><td>2, \(u\)</td><td>\(0{,}9189\)</td><td>0</td></tr>
+<tr><td>3, \(u+a\)</td><td>обе скорости положительны</td><td>0</td></tr></table></div>
+<div class="step"><div class="h">Шаг 3. Поток</div>
+<div class="eq">\[\hat{\mathbf F}=\mathbf F_L+(\mathbf F_A-\mathbf F_L)=\mathbf F_A=(0{,}3951;\ 0{,}6699;\ 1{,}1535).\]</div></div>
+<p><strong>Сравнение с точным потоком</strong> \((0{,}3954;\,0{,}6698;\,1{,}1540)\): отклонение не превышает 0,1&nbsp;%. У потока Роу оно достигает 18&nbsp;%. Слева от грани действительно расположена волна разрежения, и на первой дуге использованы точные соотношения.</p>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+<div class="slide-num">§18.10 · Часть III. Порядок обхода</div>
+<h2>Два порядка обхода</h2>
+<div class="pair">
+<div class="h"><span class="lbl">Порядок P (физический)</span><p>Дуги проходятся в порядке \(u-a,\ u,\ u+a\).</p>
+<div class="eq">\[p_*^{(P)}=\left[\frac{a_L+a_R-\frac{\gamma-1}2(u_R-u_L)}{a_L/p_L^{\,z}+a_R/p_R^{\,z}}\right]^{1/z}\]</div></div>
+<div class="e"><span class="lbl">Порядок O (первоначальный)</span><p>Дуги проходятся в порядке \(u+a,\ u,\ u-a\).</p>
+<div class="eq">\[p_*^{(O)}=\left[\frac{a_L+a_R+\frac{\gamma-1}2(u_R-u_L)}{a_L/p_L^{\,z}+a_R/p_R^{\,z}}\right]^{1/z}\]</div></div>
+</div>
+<p>В порядке O инварианты на крайних дугах меняются местами, и в формуле (18.12) для давления изменяется знак при разности скоростей. При \(u_R\approx u_L\) порядки близки.</p>
+<table class="sum">
+<tr><th>Данные</th><th>Порядок P</th><th>Порядок O</th></tr>
+<tr><td>Разлёт, \(u_R\gg u_L\)</td><td>давление понижается, как в точном решении</td><td>давление завышено</td></tr>
+<tr><td>Столкновение, \(u_R\ll u_L\)</td><td>давление повышается</td><td>числитель может стать отрицательным, поток не определён</td></tr>
+</table>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+<div class="slide-num">§18.10 · Часть III. Порядок обхода</div>
+<h2>Тест Торо 5</h2>
+<div class="figure"><svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Тест Торо 5: порядок обхода P и порядок O" style="width:38rem;font-family:'Source Serif 4',Georgia,serif"><line x1="58.0" y1="277.0" x2="428.0" y2="277.0" stroke="#e3dacb" stroke-width="0.8"/><text x="51.0" y="281.5" font-size="13" text-anchor="end" fill="#6b5d4f">0</text><line x1="58.0" y1="206.7" x2="428.0" y2="206.7" stroke="#e3dacb" stroke-width="0.8"/><text x="51.0" y="211.2" font-size="13" text-anchor="end" fill="#6b5d4f">10</text><line x1="58.0" y1="136.4" x2="428.0" y2="136.4" stroke="#e3dacb" stroke-width="0.8"/><text x="51.0" y="140.9" font-size="13" text-anchor="end" fill="#6b5d4f">20</text><line x1="58.0" y1="66.1" x2="428.0" y2="66.1" stroke="#e3dacb" stroke-width="0.8"/><text x="51.0" y="70.6" font-size="13" text-anchor="end" fill="#6b5d4f">30</text><line x1="58.0" y1="277.0" x2="58.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="58.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,3</text><line x1="163.7" y1="277.0" x2="163.7" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="163.7" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,5</text><line x1="269.4" y1="277.0" x2="269.4" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="269.4" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,7</text><line x1="322.3" y1="277.0" x2="322.3" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="322.3" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,8</text><line x1="375.1" y1="277.0" x2="375.1" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="375.1" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,9</text><line x1="428.0" y1="277.0" x2="428.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="428.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">1</text><line x1="58.0" y1="277.0" x2="428.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="58.0" y1="52.0" x2="58.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="428.0" y="311.0" font-size="15" text-anchor="end" fill="#2c2419"><tspan font-style="italic">x</tspan></text><text x="62.0" y="44.0" font-size="15" text-anchor="start" fill="#2c2419"><tspan font-style="italic">ρ</tspan></text><path d="M58.0 272.1L58.5 272.1L59.1 272.1L59.6 272.1L60.1 272.1L60.6 272.1L61.2 272.1L61.7 272.1L62.2 272.1L62.8 272.2L63.3 272.2L63.8 272.2L64.3 272.2L64.9 272.2L65.4 272.2L65.9 272.2L66.5 272.2L67.0 272.2L67.5 272.2L68.0 272.2L68.6 272.3L69.1 272.3L69.6 272.3L70.2 272.3L70.7 272.3L71.2 272.3L71.7 272.3L72.3 272.3L72.8 272.3L73.3 272.3L73.9 272.4L74.4 272.4L74.9 272.4L75.4 272.4L76.0 272.4L76.5 272.4L77.0 272.4L77.6 272.4L78.1 272.4L78.6 272.4L79.1 272.4L79.7 272.5L80.2 272.5L80.7 272.5L81.3 272.5L81.8 272.5L82.3 272.5L82.8 272.5L83.4 272.5L83.9 272.5L84.4 272.5L85.0 272.5L85.5 272.6L86.0 272.6L86.5 272.6L87.1 272.6L87.6 272.6L88.1 272.6L88.7 272.6L89.2 272.6L89.7 272.6L90.2 272.6L90.8 272.6L91.3 272.7L91.8 272.7L92.4 272.7L92.9 272.7L93.4 272.7L93.9 272.7L94.5 272.7L95.0 272.7L95.5 272.7L96.1 272.7L96.6 272.7L97.1 272.8L97.6 272.8L98.2 272.8L98.7 272.8L99.2 272.8L99.8 272.8L100.3 272.8L100.8 272.8L101.3 272.8L101.9 272.8L102.4 272.8L102.9 272.8L103.5 272.9L104.0 272.9L104.5 272.9L105.0 272.9L105.6 272.9L106.1 272.9L106.6 272.9L107.2 272.9L107.7 272.9L108.2 272.9L108.7 272.9L109.3 272.9L109.8 273.0L110.3 273.0L110.9 273.0L111.4 273.0L111.9 273.0L112.4 273.0L113.0 273.0L113.5 273.0L114.0 273.0L114.6 273.0L115.1 273.0L115.6 273.0L116.1 273.0L116.7 273.0L117.2 273.0L117.7 273.0L118.3 273.0L118.8 273.0L119.3 273.0L119.8 273.0L120.4 273.0L120.9 273.0L121.4 273.0L122.0 273.0L122.5 273.0L123.0 273.0L123.5 273.0L124.1 273.0L124.6 273.0L125.1 273.0L125.7 273.0L126.2 273.0L126.7 273.0L127.2 273.0L127.8 273.0L128.3 273.0L128.8 273.0L129.4 273.0L129.9 273.0L130.4 273.0L130.9 273.0L131.5 273.0L132.0 273.0L132.5 273.0L133.1 273.0L133.6 273.0L134.1 273.0L134.6 273.0L135.2 273.0L135.7 273.0L136.2 273.0L136.8 273.0L137.3 273.0L137.8 273.0L138.3 273.0L138.9 273.0L139.4 273.0L139.9 273.0L140.5 273.0L141.0 273.0L141.5 273.0L142.0 273.0L142.6 273.0L143.1 273.0L143.6 273.0L144.2 273.0L144.7 273.0L145.2 273.0L145.7 273.0L146.3 273.0L146.8 273.0L147.3 273.0L147.9 273.0L148.4 273.0L148.9 273.0L149.4 273.0L150.0 273.0L150.5 273.0L151.0 273.0L151.6 273.0L152.1 273.0L152.6 273.0L153.1 273.0L153.7 273.0L154.2 273.0L154.7 273.0L155.3 273.0L155.8 273.0L156.3 273.0L156.8 273.0L157.4 273.0L157.9 273.0L158.4 273.0L159.0 273.0L159.5 273.0L160.0 273.0L160.5 273.0L161.1 273.0L161.6 273.0L162.1 273.0L162.7 273.0L163.2 273.0L163.7 273.0L164.2 273.0L164.8 273.0L165.3 273.0L165.8 273.0L166.4 273.0L166.9 273.0L167.4 273.0L167.9 273.0L168.5 273.0L169.0 273.0L169.5 273.0L170.1 273.0L170.6 273.0L171.1 273.0L171.6 273.0L172.2 273.0L172.7 273.0L173.2 273.0L173.8 273.0L174.3 273.0L174.8 273.0L175.3 273.0L175.9 273.0L176.4 273.0L176.9 273.0L177.5 273.0L178.0 273.0L178.5 273.0L179.0 273.0L179.6 273.0L180.1 273.0L180.6 273.0L181.2 273.0L181.7 273.0L182.2 273.0L182.7 273.0L183.3 273.0L183.8 273.0L184.3 273.0L184.9 273.0L185.4 273.0L185.9 273.0L186.4 273.0L187.0 273.0L187.5 273.0L188.0 273.0L188.6 273.0L189.1 273.0L189.6 273.0L190.1 273.0L190.7 273.0L191.2 273.0L191.7 273.0L192.3 273.0L192.8 273.0L193.3 273.0L193.8 273.0L194.4 273.0L194.9 273.0L195.4 273.0L196.0 273.0L196.5 273.0L197.0 273.0L197.5 273.0L198.1 273.0L198.6 273.0L199.1 273.0L199.7 273.0L200.2 273.0L200.7 273.0L201.2 273.0L201.8 273.0L202.3 273.0L202.8 273.0L203.4 273.0L203.9 273.0L204.4 273.0L204.9 273.0L205.5 273.0L206.0 273.0L206.5 273.0L207.1 273.0L207.6 273.0L208.1 273.0L208.6 273.0L209.2 273.0L209.7 273.0L210.2 273.0L210.8 273.0L211.3 273.0L211.8 273.0L212.3 273.0L212.9 273.0L213.4 273.0L213.9 273.0L214.5 273.0L215.0 273.0L215.5 273.0L216.0 273.0L216.6 273.0L217.1 273.0L217.6 273.0L218.2 273.0L218.7 273.0L219.2 273.0L219.7 273.0L220.3 273.0L220.8 273.0L221.3 273.0L221.9 273.0L222.4 273.0L222.9 273.0L223.4 273.0L224.0 273.0L224.5 273.0L225.0 273.0L225.6 273.0L226.1 273.0L226.6 273.0L227.1 273.0L227.7 273.0L228.2 273.0L228.7 273.0L229.3 273.0L229.8 273.0L230.3 273.0L230.8 273.0L231.4 273.0L231.9 273.0L232.4 273.0L233.0 273.0L233.5 273.0L234.0 273.0L234.5 273.0L235.1 273.0L235.6 273.0L236.1 273.0L236.7 273.0L237.2 273.0L237.7 273.0L238.2 273.0L238.8 273.0L239.3 273.0L239.8 273.0L240.4 273.0L240.9 273.0L241.4 273.0L241.9 273.0L242.5 273.0L243.0 273.0L243.5 273.0L244.1 273.0L244.6 273.0L245.1 273.0L245.6 273.0L246.2 273.0L246.7 273.0L247.2 273.0L247.8 273.0L248.3 273.0L248.8 273.0L249.3 273.0L249.9 273.0L250.4 273.0L250.9 273.0L251.5 273.0L252.0 273.0L252.5 273.0L253.0 273.0L253.6 273.0L254.1 273.0L254.6 273.0L255.2 273.0L255.7 273.0L256.2 273.0L256.7 273.0L257.3 273.0L257.8 273.0L258.3 273.0L258.9 273.0L259.4 273.0L259.9 273.0L260.4 273.0L261.0 273.0L261.5 273.0L262.0 273.0L262.6 273.0L263.1 273.0L263.6 273.0L264.1 273.0L264.7 273.0L265.2 273.0L265.7 273.0L266.3 273.0L266.8 273.0L267.3 273.0L267.8 273.0L268.4 273.0L268.9 273.0L269.4 273.0L270.0 273.0L270.5 273.0L271.0 273.0L271.5 273.0L272.1 273.0L272.6 273.0L273.1 273.0L273.7 273.0L274.2 273.0L274.7 273.0L275.2 273.0L275.8 273.0L276.3 273.0L276.8 273.0L277.4 273.0L277.9 273.0L278.4 273.0L278.9 273.0L279.5 273.0L280.0 273.0L280.5 273.0L281.1 273.0L281.6 273.0L282.1 273.0L282.6 273.0L283.2 273.0L283.7 273.0L284.2 273.0L284.8 273.0L285.3 273.0L285.8 273.0L286.3 273.0L286.9 273.0L287.4 273.0L287.9 273.0L288.5 273.0L289.0 273.0L289.5 273.0L290.0 273.0L290.6 273.0L291.1 273.0L291.6 273.0L292.2 273.0L292.7 273.0L293.2 273.0L293.7 273.0L294.3 273.0L294.8 273.0L295.3 273.0L295.9 273.0L296.4 273.0L296.9 273.0L297.4 273.0L298.0 273.0L298.5 273.0L299.0 273.0L299.6 273.0L300.1 273.0L300.6 273.0L301.1 273.0L301.7 273.0L302.2 273.0L302.7 273.0L303.3 273.0L303.8 273.0L304.3 273.0L304.8 273.0L305.4 273.0L305.9 273.0L306.4 273.0L307.0 273.0L307.5 273.0L308.0 273.0L308.5 273.0L309.1 273.0L309.6 273.0L310.1 273.0L310.7 273.0L311.2 273.0L311.7 273.0L312.2 273.0L312.8 273.0L313.3 273.0L313.8 273.0L314.4 273.0L314.9 273.0L315.4 273.0L315.9 273.0L316.5 273.0L317.0 273.0L317.5 273.0L318.1 273.0L318.6 273.0L319.1 273.0L319.6 273.0L320.2 273.0L320.7 273.0L321.2 273.0L321.8 273.0L322.3 273.0L322.8 234.8L323.3 234.8L323.9 234.8L324.4 234.8L324.9 234.8L325.5 234.8L326.0 234.8L326.5 234.8L327.0 234.8L327.6 234.8L328.1 234.8L328.6 234.8L329.2 234.8L329.7 234.8L330.2 234.8L330.7 234.8L331.3 234.8L331.8 234.8L332.3 234.8L332.9 234.8L333.4 234.8L333.9 234.8L334.4 234.8L335.0 234.8L335.5 234.8L336.0 234.8L336.6 234.8L337.1 234.8L337.6 234.8L338.1 234.8L338.7 234.8L339.2 234.8L339.7 234.8L340.3 234.8L340.8 234.8L341.3 234.8L341.8 234.8L342.4 234.8L342.9 234.8L343.4 234.8L344.0 234.8L344.5 234.8L345.0 234.8L345.5 234.8L346.1 234.8L346.6 234.8L347.1 234.8L347.7 270.0L348.2 270.0L348.7 270.0L349.2 270.0L349.8 270.0L350.3 270.0L350.8 270.0L351.4 270.0L351.9 270.0L352.4 270.0L352.9 270.0L353.5 270.0L354.0 270.0L354.5 270.0L355.1 270.0L355.6 270.0L356.1 270.0L356.6 270.0L357.2 270.0L357.7 270.0L358.2 270.0L358.8 270.0L359.3 270.0L359.8 270.0L360.3 270.0L360.9 270.0L361.4 270.0L361.9 270.0L362.5 270.0L363.0 270.0L363.5 270.0L364.0 270.0L364.6 270.0L365.1 270.0L365.6 270.0L366.2 270.0L366.7 270.0L367.2 270.0L367.7 270.0L368.3 270.0L368.8 270.0L369.3 270.0L369.9 270.0L370.4 270.0L370.9 270.0L371.4 270.0L372.0 270.0L372.5 270.0L373.0 270.0L373.6 270.0L374.1 270.0L374.6 270.0L375.1 270.0L375.7 270.0L376.2 270.0L376.7 270.0L377.3 270.0L377.8 270.0L378.3 270.0L378.8 270.0L379.4 270.0L379.9 270.0L380.4 270.0L381.0 270.0L381.5 270.0L382.0 270.0L382.5 270.0L383.1 270.0L383.6 270.0L384.1 270.0L384.7 270.0L385.2 270.0L385.7 270.0L386.2 270.0L386.8 270.0L387.3 270.0L387.8 270.0L388.4 270.0L388.9 270.0L389.4 270.0L389.9 270.0L390.5 270.0L391.0 270.0L391.5 270.0L392.1 270.0L392.6 270.0L393.1 270.0L393.6 270.0L394.2 270.0L394.7 270.0L395.2 270.0L395.8 270.0L396.3 270.0L396.8 270.0L397.3 270.0L397.9 270.0L398.4 270.0L398.9 270.0L399.5 270.0L400.0 270.0L400.5 270.0L401.0 270.0L401.6 270.0L402.1 270.0L402.6 270.0L403.2 270.0L403.7 270.0L404.2 270.0L404.7 270.0L405.3 270.0L405.8 270.0L406.3 270.0L406.9 270.0L407.4 270.0L407.9 270.0L408.4 270.0L409.0 270.0L409.5 270.0L410.0 270.0L410.6 270.0L411.1 270.0L411.6 270.0L412.1 270.0L412.7 270.0L413.2 270.0L413.7 270.0L414.3 270.0L414.8 270.0L415.3 270.0L415.8 270.0L416.4 270.0L416.9 270.0L417.4 270.0L418.0 270.0L418.5 270.0L419.0 270.0L419.5 270.0L420.1 270.0L420.6 270.0L421.1 270.0L421.7 270.0L422.2 270.0L422.7 270.0L423.2 270.0L423.8 270.0L424.3 270.0L424.8 270.0L425.4 270.0L425.9 270.0L426.4 270.0L426.9 270.0L427.5 270.0L428.0 270.0" fill="none" stroke="#2c2419" stroke-width="1.4" stroke-linejoin="round"/><path d="M60.6 272.0L65.9 272.1L71.2 272.1L76.5 272.2L81.8 272.3L87.1 272.4L92.4 272.4L97.6 272.5L102.9 272.6L108.2 272.6L113.5 272.7L118.8 272.7L124.1 272.7L129.4 272.8L134.6 272.8L139.9 272.8L145.2 272.8L150.5 272.8L155.8 272.9L161.1 272.9L166.4 272.9L171.6 272.9L176.9 272.9L182.2 272.9L187.5 272.9L192.8 272.9L198.1 272.9L203.4 272.9L208.6 272.9L213.9 272.9L219.2 272.9L224.5 272.8L229.8 272.8L235.1 272.8L240.4 272.8L245.6 272.8L250.9 272.8L256.2 272.9L261.5 272.9L266.8 272.9L272.1 272.9L277.4 272.9L282.6 272.8L287.9 272.8L293.2 272.7L298.5 272.2L303.8 270.1L309.1 263.0L314.4 245.9L319.6 152.5L324.9 270.0L330.2 270.0L335.5 270.0L340.8 270.0L346.1 270.0L351.4 270.0L356.6 270.0L361.9 270.0L367.2 270.0L372.5 270.0L377.8 270.0L383.1 270.0L388.4 270.0L393.6 270.0L398.9 270.0L404.2 270.0L409.5 270.0L414.8 270.0L420.1 270.0L425.4 270.0" fill="none" stroke="#b44a2d" stroke-width="2.2" stroke-linejoin="round"/><path d="M60.6 272.0L65.9 272.1L71.2 272.2L76.5 272.2L81.8 272.3L87.1 272.4L92.4 272.5L97.6 272.5L102.9 272.6L108.2 272.6L113.5 272.7L118.8 272.7L124.1 272.8L129.4 272.8L134.6 272.9L139.9 272.9L145.2 272.9L150.5 272.9L155.8 273.0L161.1 273.0L166.4 273.0L171.6 273.0L176.9 273.0L182.2 273.0L187.5 273.0L192.8 273.0L198.1 273.0L203.4 273.0L208.6 273.0L213.9 273.0L219.2 273.0L224.5 273.0L229.8 273.0L235.1 273.0L240.4 273.0L245.6 273.0L250.9 273.0L256.2 273.0L261.5 273.0L266.8 273.0L272.1 273.0L277.4 273.0L282.6 273.0L287.9 273.0L293.2 273.0L298.5 273.0L303.8 272.9L309.1 272.9L314.4 271.9L319.6 262.7L324.9 248.9L330.2 240.6L335.5 237.1L340.8 236.1L346.1 240.7L351.4 262.6L356.6 270.0L361.9 270.0L367.2 270.0L372.5 270.0L377.8 270.0L383.1 270.0L388.4 270.0L393.6 270.0L398.9 270.0L404.2 270.0L409.5 270.0L414.8 270.0L420.1 270.0L425.4 270.0" fill="none" stroke="#3a5ba0" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7,3"/><line x1="508.0" y1="277.0" x2="878.0" y2="277.0" stroke="#e3dacb" stroke-width="0.8"/><text x="501.0" y="281.5" font-size="13" text-anchor="end" fill="#6b5d4f">0</text><line x1="508.0" y1="225.9" x2="878.0" y2="225.9" stroke="#e3dacb" stroke-width="0.8"/><text x="501.0" y="230.4" font-size="13" text-anchor="end" fill="#6b5d4f">250</text><line x1="508.0" y1="174.7" x2="878.0" y2="174.7" stroke="#e3dacb" stroke-width="0.8"/><text x="501.0" y="179.2" font-size="13" text-anchor="end" fill="#6b5d4f">500</text><line x1="508.0" y1="123.6" x2="878.0" y2="123.6" stroke="#e3dacb" stroke-width="0.8"/><text x="501.0" y="128.1" font-size="13" text-anchor="end" fill="#6b5d4f">750</text><line x1="508.0" y1="72.5" x2="878.0" y2="72.5" stroke="#e3dacb" stroke-width="0.8"/><text x="501.0" y="77.0" font-size="13" text-anchor="end" fill="#6b5d4f">1000</text><line x1="508.0" y1="277.0" x2="508.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="508.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,3</text><line x1="613.7" y1="277.0" x2="613.7" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="613.7" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,5</text><line x1="719.4" y1="277.0" x2="719.4" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="719.4" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,7</text><line x1="772.3" y1="277.0" x2="772.3" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="772.3" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,8</text><line x1="825.1" y1="277.0" x2="825.1" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="825.1" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,9</text><line x1="878.0" y1="277.0" x2="878.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="878.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">1</text><line x1="508.0" y1="277.0" x2="878.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="508.0" y1="52.0" x2="508.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="878.0" y="311.0" font-size="15" text-anchor="end" fill="#2c2419"><tspan font-style="italic">x</tspan></text><text x="512.0" y="44.0" font-size="15" text-anchor="start" fill="#2c2419"><tspan font-style="italic">p</tspan></text><path d="M508.0 152.4L508.5 152.7L509.1 153.1L509.6 153.4L510.1 153.8L510.6 154.1L511.2 154.5L511.7 154.8L512.2 155.2L512.8 155.5L513.3 155.8L513.8 156.2L514.3 156.5L514.9 156.8L515.4 157.2L515.9 157.5L516.5 157.9L517.0 158.2L517.5 158.5L518.0 158.9L518.6 159.2L519.1 159.5L519.6 159.8L520.2 160.2L520.7 160.5L521.2 160.8L521.7 161.2L522.3 161.5L522.8 161.8L523.3 162.1L523.9 162.5L524.4 162.8L524.9 163.1L525.4 163.4L526.0 163.7L526.5 164.1L527.0 164.4L527.6 164.7L528.1 165.0L528.6 165.3L529.1 165.7L529.7 166.0L530.2 166.3L530.7 166.6L531.3 166.9L531.8 167.2L532.3 167.5L532.8 167.8L533.4 168.2L533.9 168.5L534.4 168.8L535.0 169.1L535.5 169.4L536.0 169.7L536.5 170.0L537.1 170.3L537.6 170.6L538.1 170.9L538.7 171.2L539.2 171.5L539.7 171.8L540.2 172.1L540.8 172.4L541.3 172.7L541.8 173.0L542.4 173.3L542.9 173.6L543.4 173.9L543.9 174.2L544.5 174.5L545.0 174.8L545.5 175.1L546.1 175.4L546.6 175.7L547.1 175.9L547.6 176.2L548.2 176.5L548.7 176.8L549.2 177.1L549.8 177.4L550.3 177.7L550.8 178.0L551.3 178.3L551.9 178.5L552.4 178.8L552.9 179.1L553.5 179.4L554.0 179.7L554.5 179.9L555.0 180.2L555.6 180.5L556.1 180.8L556.6 181.1L557.2 181.3L557.7 181.6L558.2 181.9L558.7 182.2L559.3 182.4L559.8 182.7L560.3 182.7L560.9 182.7L561.4 182.7L561.9 182.7L562.4 182.7L563.0 182.7L563.5 182.7L564.0 182.7L564.6 182.7L565.1 182.7L565.6 182.7L566.1 182.7L566.7 182.7L567.2 182.7L567.7 182.7L568.3 182.7L568.8 182.7L569.3 182.7L569.8 182.7L570.4 182.7L570.9 182.7L571.4 182.7L572.0 182.7L572.5 182.7L573.0 182.7L573.5 182.7L574.1 182.7L574.6 182.7L575.1 182.7L575.7 182.7L576.2 182.7L576.7 182.7L577.2 182.7L577.8 182.7L578.3 182.7L578.8 182.7L579.4 182.7L579.9 182.7L580.4 182.7L580.9 182.7L581.5 182.7L582.0 182.7L582.5 182.7L583.1 182.7L583.6 182.7L584.1 182.7L584.6 182.7L585.2 182.7L585.7 182.7L586.2 182.7L586.8 182.7L587.3 182.7L587.8 182.7L588.3 182.7L588.9 182.7L589.4 182.7L589.9 182.7L590.5 182.7L591.0 182.7L591.5 182.7L592.0 182.7L592.6 182.7L593.1 182.7L593.6 182.7L594.2 182.7L594.7 182.7L595.2 182.7L595.7 182.7L596.3 182.7L596.8 182.7L597.3 182.7L597.9 182.7L598.4 182.7L598.9 182.7L599.4 182.7L600.0 182.7L600.5 182.7L601.0 182.7L601.6 182.7L602.1 182.7L602.6 182.7L603.1 182.7L603.7 182.7L604.2 182.7L604.7 182.7L605.3 182.7L605.8 182.7L606.3 182.7L606.8 182.7L607.4 182.7L607.9 182.7L608.4 182.7L609.0 182.7L609.5 182.7L610.0 182.7L610.5 182.7L611.1 182.7L611.6 182.7L612.1 182.7L612.7 182.7L613.2 182.7L613.7 182.7L614.2 182.7L614.8 182.7L615.3 182.7L615.8 182.7L616.4 182.7L616.9 182.7L617.4 182.7L617.9 182.7L618.5 182.7L619.0 182.7L619.5 182.7L620.1 182.7L620.6 182.7L621.1 182.7L621.6 182.7L622.2 182.7L622.7 182.7L623.2 182.7L623.8 182.7L624.3 182.7L624.8 182.7L625.3 182.7L625.9 182.7L626.4 182.7L626.9 182.7L627.5 182.7L628.0 182.7L628.5 182.7L629.0 182.7L629.6 182.7L630.1 182.7L630.6 182.7L631.2 182.7L631.7 182.7L632.2 182.7L632.7 182.7L633.3 182.7L633.8 182.7L634.3 182.7L634.9 182.7L635.4 182.7L635.9 182.7L636.4 182.7L637.0 182.7L637.5 182.7L638.0 182.7L638.6 182.7L639.1 182.7L639.6 182.7L640.1 182.7L640.7 182.7L641.2 182.7L641.7 182.7L642.3 182.7L642.8 182.7L643.3 182.7L643.8 182.7L644.4 182.7L644.9 182.7L645.4 182.7L646.0 182.7L646.5 182.7L647.0 182.7L647.5 182.7L648.1 182.7L648.6 182.7L649.1 182.7L649.7 182.7L650.2 182.7L650.7 182.7L651.2 182.7L651.8 182.7L652.3 182.7L652.8 182.7L653.4 182.7L653.9 182.7L654.4 182.7L654.9 182.7L655.5 182.7L656.0 182.7L656.5 182.7L657.1 182.7L657.6 182.7L658.1 182.7L658.6 182.7L659.2 182.7L659.7 182.7L660.2 182.7L660.8 182.7L661.3 182.7L661.8 182.7L662.3 182.7L662.9 182.7L663.4 182.7L663.9 182.7L664.5 182.7L665.0 182.7L665.5 182.7L666.0 182.7L666.6 182.7L667.1 182.7L667.6 182.7L668.2 182.7L668.7 182.7L669.2 182.7L669.7 182.7L670.3 182.7L670.8 182.7L671.3 182.7L671.9 182.7L672.4 182.7L672.9 182.7L673.4 182.7L674.0 182.7L674.5 182.7L675.0 182.7L675.6 182.7L676.1 182.7L676.6 182.7L677.1 182.7L677.7 182.7L678.2 182.7L678.7 182.7L679.3 182.7L679.8 182.7L680.3 182.7L680.8 182.7L681.4 182.7L681.9 182.7L682.4 182.7L683.0 182.7L683.5 182.7L684.0 182.7L684.5 182.7L685.1 182.7L685.6 182.7L686.1 182.7L686.7 182.7L687.2 182.7L687.7 182.7L688.2 182.7L688.8 182.7L689.3 182.7L689.8 182.7L690.4 182.7L690.9 182.7L691.4 182.7L691.9 182.7L692.5 182.7L693.0 182.7L693.5 182.7L694.1 182.7L694.6 182.7L695.1 182.7L695.6 182.7L696.2 182.7L696.7 182.7L697.2 182.7L697.8 182.7L698.3 182.7L698.8 182.7L699.3 182.7L699.9 182.7L700.4 182.7L700.9 182.7L701.5 182.7L702.0 182.7L702.5 182.7L703.0 182.7L703.6 182.7L704.1 182.7L704.6 182.7L705.2 182.7L705.7 182.7L706.2 182.7L706.7 182.7L707.3 182.7L707.8 182.7L708.3 182.7L708.9 182.7L709.4 182.7L709.9 182.7L710.4 182.7L711.0 182.7L711.5 182.7L712.0 182.7L712.6 182.7L713.1 182.7L713.6 182.7L714.1 182.7L714.7 182.7L715.2 182.7L715.7 182.7L716.3 182.7L716.8 182.7L717.3 182.7L717.8 182.7L718.4 182.7L718.9 182.7L719.4 182.7L720.0 182.7L720.5 182.7L721.0 182.7L721.5 182.7L722.1 182.7L722.6 182.7L723.1 182.7L723.7 182.7L724.2 182.7L724.7 182.7L725.2 182.7L725.8 182.7L726.3 182.7L726.8 182.7L727.4 182.7L727.9 182.7L728.4 182.7L728.9 182.7L729.5 182.7L730.0 182.7L730.5 182.7L731.1 182.7L731.6 182.7L732.1 182.7L732.6 182.7L733.2 182.7L733.7 182.7L734.2 182.7L734.8 182.7L735.3 182.7L735.8 182.7L736.3 182.7L736.9 182.7L737.4 182.7L737.9 182.7L738.5 182.7L739.0 182.7L739.5 182.7L740.0 182.7L740.6 182.7L741.1 182.7L741.6 182.7L742.2 182.7L742.7 182.7L743.2 182.7L743.7 182.7L744.3 182.7L744.8 182.7L745.3 182.7L745.9 182.7L746.4 182.7L746.9 182.7L747.4 182.7L748.0 182.7L748.5 182.7L749.0 182.7L749.6 182.7L750.1 182.7L750.6 182.7L751.1 182.7L751.7 182.7L752.2 182.7L752.7 182.7L753.3 182.7L753.8 182.7L754.3 182.7L754.8 182.7L755.4 182.7L755.9 182.7L756.4 182.7L757.0 182.7L757.5 182.7L758.0 182.7L758.5 182.7L759.1 182.7L759.6 182.7L760.1 182.7L760.7 182.7L761.2 182.7L761.7 182.7L762.2 182.7L762.8 182.7L763.3 182.7L763.8 182.7L764.4 182.7L764.9 182.7L765.4 182.7L765.9 182.7L766.5 182.7L767.0 182.7L767.5 182.7L768.1 182.7L768.6 182.7L769.1 182.7L769.6 182.7L770.2 182.7L770.7 182.7L771.2 182.7L771.8 182.7L772.3 182.7L772.8 182.7L773.3 182.7L773.9 182.7L774.4 182.7L774.9 182.7L775.5 182.7L776.0 182.7L776.5 182.7L777.0 182.7L777.6 182.7L778.1 182.7L778.6 182.7L779.2 182.7L779.7 182.7L780.2 182.7L780.7 182.7L781.3 182.7L781.8 182.7L782.3 182.7L782.9 182.7L783.4 182.7L783.9 182.7L784.4 182.7L785.0 182.7L785.5 182.7L786.0 182.7L786.6 182.7L787.1 182.7L787.6 182.7L788.1 182.7L788.7 182.7L789.2 182.7L789.7 182.7L790.3 182.7L790.8 182.7L791.3 182.7L791.8 182.7L792.4 182.7L792.9 182.7L793.4 182.7L794.0 182.7L794.5 182.7L795.0 182.7L795.5 182.7L796.1 182.7L796.6 182.7L797.1 182.7L797.7 277.0L798.2 277.0L798.7 277.0L799.2 277.0L799.8 277.0L800.3 277.0L800.8 277.0L801.4 277.0L801.9 277.0L802.4 277.0L802.9 277.0L803.5 277.0L804.0 277.0L804.5 277.0L805.1 277.0L805.6 277.0L806.1 277.0L806.6 277.0L807.2 277.0L807.7 277.0L808.2 277.0L808.8 277.0L809.3 277.0L809.8 277.0L810.3 277.0L810.9 277.0L811.4 277.0L811.9 277.0L812.5 277.0L813.0 277.0L813.5 277.0L814.0 277.0L814.6 277.0L815.1 277.0L815.6 277.0L816.2 277.0L816.7 277.0L817.2 277.0L817.7 277.0L818.3 277.0L818.8 277.0L819.3 277.0L819.9 277.0L820.4 277.0L820.9 277.0L821.4 277.0L822.0 277.0L822.5 277.0L823.0 277.0L823.6 277.0L824.1 277.0L824.6 277.0L825.1 277.0L825.7 277.0L826.2 277.0L826.7 277.0L827.3 277.0L827.8 277.0L828.3 277.0L828.8 277.0L829.4 277.0L829.9 277.0L830.4 277.0L831.0 277.0L831.5 277.0L832.0 277.0L832.5 277.0L833.1 277.0L833.6 277.0L834.1 277.0L834.7 277.0L835.2 277.0L835.7 277.0L836.2 277.0L836.8 277.0L837.3 277.0L837.8 277.0L838.4 277.0L838.9 277.0L839.4 277.0L839.9 277.0L840.5 277.0L841.0 277.0L841.5 277.0L842.1 277.0L842.6 277.0L843.1 277.0L843.6 277.0L844.2 277.0L844.7 277.0L845.2 277.0L845.8 277.0L846.3 277.0L846.8 277.0L847.3 277.0L847.9 277.0L848.4 277.0L848.9 277.0L849.5 277.0L850.0 277.0L850.5 277.0L851.0 277.0L851.6 277.0L852.1 277.0L852.6 277.0L853.2 277.0L853.7 277.0L854.2 277.0L854.7 277.0L855.3 277.0L855.8 277.0L856.3 277.0L856.9 277.0L857.4 277.0L857.9 277.0L858.4 277.0L859.0 277.0L859.5 277.0L860.0 277.0L860.6 277.0L861.1 277.0L861.6 277.0L862.1 277.0L862.7 277.0L863.2 277.0L863.7 277.0L864.3 277.0L864.8 277.0L865.3 277.0L865.8 277.0L866.4 277.0L866.9 277.0L867.4 277.0L868.0 277.0L868.5 277.0L869.0 277.0L869.5 277.0L870.1 277.0L870.6 277.0L871.1 277.0L871.7 277.0L872.2 277.0L872.7 277.0L873.2 277.0L873.8 277.0L874.3 277.0L874.8 277.0L875.4 277.0L875.9 277.0L876.4 277.0L876.9 277.0L877.5 277.0L878.0 277.0" fill="none" stroke="#2c2419" stroke-width="1.4" stroke-linejoin="round"/><path d="M510.6 149.4L515.9 152.2L521.2 154.9L526.5 157.6L531.8 160.1L537.1 162.5L542.4 164.8L547.6 167.0L552.9 169.0L558.2 170.8L563.5 172.5L568.8 174.0L574.1 175.3L579.4 176.4L584.6 177.3L589.9 178.0L595.2 178.5L600.5 178.8L605.8 179.1L611.1 179.2L616.4 179.2L621.6 179.2L626.9 179.2L632.2 179.2L637.5 179.1L642.8 179.0L648.1 179.0L653.4 178.9L658.6 178.9L663.9 178.9L669.2 178.8L674.5 178.8L679.8 178.8L685.1 178.7L690.4 178.7L695.6 178.7L700.9 178.7L706.2 178.7L711.5 178.6L716.8 178.6L722.1 178.6L727.4 178.6L732.6 178.6L737.9 178.6L743.2 178.6L748.5 178.5L753.8 178.5L759.1 178.5L764.4 178.5L769.6 52.0L774.9 277.0L780.2 277.0L785.5 277.0L790.8 277.0L796.1 277.0L801.4 277.0L806.6 277.0L811.9 277.0L817.2 277.0L822.5 277.0L827.8 277.0L833.1 277.0L838.4 277.0L843.6 277.0L848.9 277.0L854.2 277.0L859.5 277.0L864.8 277.0L870.1 277.0L875.4 277.0" fill="none" stroke="#b44a2d" stroke-width="2.2" stroke-linejoin="round"/><path d="M510.6 149.7L515.9 152.6L521.2 155.4L526.5 158.1L531.8 160.7L537.1 163.2L542.4 165.6L547.6 167.8L552.9 170.0L558.2 172.0L563.5 173.9L568.8 175.6L574.1 177.1L579.4 178.5L584.6 179.7L589.9 180.6L595.2 181.4L600.5 182.1L605.8 182.5L611.1 182.8L616.4 183.0L621.6 183.1L626.9 183.2L632.2 183.2L637.5 183.1L642.8 183.1L648.1 183.1L653.4 183.1L658.6 183.0L663.9 183.0L669.2 183.0L674.5 183.0L679.8 182.9L685.1 182.9L690.4 182.9L695.6 182.9L700.9 182.9L706.2 182.9L711.5 182.9L716.8 182.9L722.1 182.9L727.4 182.9L732.6 182.8L737.9 182.8L743.2 182.8L748.5 182.8L753.8 182.8L759.1 182.8L764.4 182.8L769.6 182.8L774.9 182.8L780.2 182.8L785.5 182.7L790.8 183.8L796.1 199.9L801.4 256.8L806.6 277.0L811.9 277.0L817.2 277.0L822.5 277.0L827.8 277.0L833.1 277.0L838.4 277.0L843.6 277.0L848.9 277.0L854.2 277.0L859.5 277.0L864.8 277.0L870.1 277.0L875.4 277.0" fill="none" stroke="#3a5ba0" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7,3"/><line x1="190.0" y1="19.0" x2="216.0" y2="19.0" stroke="#2c2419" stroke-width="2.4"/><text x="222.0" y="24.0" font-size="14" text-anchor="start" fill="#2c2419">точное решение</text><line x1="380.0" y1="19.0" x2="406.0" y2="19.0" stroke="#b44a2d" stroke-width="2.4"/><text x="412.0" y="24.0" font-size="14" text-anchor="start" fill="#2c2419">порядок P</text><line x1="570.0" y1="19.0" x2="596.0" y2="19.0" stroke="#3a5ba0" stroke-width="2.4" stroke-dasharray="7,3"/><text x="602.0" y="24.0" font-size="14" text-anchor="start" fill="#2c2419">порядок O</text></svg><div class="caption">Тест Торо 5, \(N=100\): плотность и давление.</div></div>
+<ol class="res">
+<li><strong>Порядок P.</strong> Ударная волна не отделяется от начального разрыва, у точки \(x=0{,}8\) накапливается масса. Погрешность плотности не убывает: 0,483; 0,478; 0,475 при \(N=50,\,100,\,200\). На более мелких сетках давление становится отрицательным.</li>
+<li><strong>Порядок O.</strong> Решение правильное, погрешность 0,0410 при \(N=200\), порядок 0,93.</li>
+</ol>
+<p><strong>Вывод.</strong> Порядок O непригоден при сильном разрежении и столкновении потоков, порядок P — в&nbsp;тесте&nbsp;5. Ни один из порядков не пригоден для всех задач.</p>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+<div class="slide-num">§18.11 · Часть III. Порядок обхода</div>
+<h2>Результаты расчётов</h2>
+<p class="small">Условия те же, что в §17.12. На первых пяти шагах \(C=0{,}2\): без этого порядок P в тесте 3 даёт отрицательное давление на первом шаге.</p>
+<table class="sum num">
+<tr><th>Решатель</th><th>Сод</th><th>Тест 1</th><th>Тест 2</th><th>Тест 3</th><th>Тест 4</th><th>Тест 5</th></tr>
+<tr><td>Точный</td><td>0,00934 (0,62)</td><td>0,00845 (0,53)</td><td>0,0146 (0,62)</td><td>0,156 (0,44)</td><td>0,559 (0,56)</td><td>0,0214 (0,93)</td></tr>
+<tr><td>Ошер, порядок P</td><td>0,00934 (0,62)</td><td>0,00845 (0,53)</td><td>0,0146 (0,62)</td><td>0,155 (0,44)</td><td>0,553 (0,56)</td><td>0,475 (нет сходимости)</td></tr>
+<tr><td>Ошер, порядок O</td><td>0,00954 (0,62)</td><td>0,00839 (0,54)</td><td>отказ</td><td>0,156 (0,44)</td><td>0,550 (0,56)</td><td>0,0410 (0,93)</td></tr>
+</table>
+<p class="small" style="color:var(--text2);margin:.1rem 0 .4rem;font-size:.8em">Погрешность плотности в норме \(L_1\), \(N=200\); в скобках — средний порядок. «Отказ» — отрицательные плотность или давление.</p>
+<ol class="res">
+<li><strong>Задача Сода и тест 1.</strong> Порядок P даёт ту же погрешность, что и точный решатель. Скачка разрежения нет, поправка не потребовалась.</li>
+<li><strong>Тест 2.</strong> Порядок P совпадает с точным решателем: обе волны являются волнами разрежения, и формула (18.9) точна. При порядке O расчёт прекращается на втором шаге.</li>
+<li><strong>Тесты 3 и 4.</strong> Погрешность отличается от точного решателя не более чем на 2&nbsp;%.</li>
+<li><strong>Тест 5.</strong> Верен только порядок O.</li>
+</ol>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+<div class="slide-num">§18 · Упражнение</div>
+<h2>Упражнение</h2>
+<span class="time">7 минут</span>
+<p>Рассматривается поток Ошера с порядком O, формула (18.12).</p>
+<ol class="res" style="font-size:1em">
+<li>При каком условии на разность \(u_L-u_R\) числитель в (18.12) отрицателен и поток не определён?</li>
+<li>Проверьте это условие для данных \(\rho_L=\rho_R=1\), \(p_L=p_R=0{,}1\), \(u_L=2\), \(u_R=-2\), \(\gamma=1{,}4\).</li>
+<li>Какое давление даёт для тех же данных порядок P? Больше оно или меньше начального?</li>
+</ol>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+<div class="slide-num">§18.13 · Итоги</div>
+<h2>Итоги</h2>
+<ol class="res" style="font-size:1em">
+<li>Метод Ошера разделяет поток по направлению переноса. Вязкий член есть интеграл от модуля характеристической скорости.</li>
+<li>Для одного уравнения поток Ошера является E-потоком и не допускает скачков разрежения.</li>
+<li>Для системы путь составляется из дуг, на которых интеграл равен разности потоков. Итерации и численное интегрирование не нужны.</li>
+<li>Результат зависит от порядка обхода: порядок P неверен в тесте 5, порядок O — в тесте 2 и при столкновении потоков.</li>
+<li>Время вычисления потока примерно втрое больше, чем у HLLC, из-за дробных степеней.</li>
+</ol>
+<div class="bridge">В §18.12 полного текста приведён интерактивный расчёт с обоими порядками. Следующий параграф — <strong>метод HLL</strong>, которому собственные векторы и инварианты Римана не нужны.</div>
+</section>
+
+
+<div class="hud">
+  <a href="s1-20.html" class="back" title="Полный текст лекции">← полная лекция</a>
+  <div class="center">
+    <button id="btnPrev" onclick="prev()" title="←">◀</button>
+    <span class="counter" id="counter">1 / 18</span>
+    <button id="btnNext" onclick="next()" title="→ / Space">▶</button>
+  </div>
+  <a href="s1-21-slides.html" class="back" title="Следующая лекция">§19 →</a>
+</div>
+
+<script>
+(function(){
+  var slides = Array.from(document.querySelectorAll('.slide')).filter(function(s){ return !s.classList.contains('teacher'); });
+  var counter = document.getElementById('counter');
+  var fill = document.getElementById('progressFill');
+  var i = 0;
+  Array.from(document.querySelectorAll('.slide')).forEach(function(s){ var wrap = document.createElement('div'); wrap.className = 'slide-content'; while (s.firstChild) wrap.appendChild(s.firstChild); s.appendChild(wrap); });
+  function show(n) {
+    slides[i].classList.remove('active');
+    document.querySelectorAll('.slide.teacher.active').forEach(function(t){ t.classList.remove('active'); });
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    var s = slides[i], content = s.querySelector('.slide-content') || s, animated = [];
+    Array.from(content.children).forEach(function(child){ animated.push(child); var innerEq = child.querySelectorAll('.eq'); for (var j = 0; j < innerEq.length; j++) animated.push(innerEq[j]); });
+    animated.forEach(function(el, k){ el.style.setProperty('--i', k); el.style.animation = 'none'; });
+    void s.offsetWidth;
+    animated.forEach(function(el){ el.style.animation = ''; });
+    s.classList.add('active');
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    fill.style.width = ((i + 1) / slides.length * 100) + '%';
+    history.replaceState(null, '', '#' + (i + 1));
+    document.getElementById('btnPrev').disabled = (i === 0);
+    document.getElementById('btnNext').disabled = (i === slides.length - 1);
+    s.scrollTop = 0;
+  }
+  window.__showTeacher = function(id){ var t = document.getElementById(id); if (!t) return; slides[i].classList.remove('active'); document.querySelectorAll('.slide.teacher.active').forEach(function(o){ o.classList.remove('active'); }); t.classList.add('active'); t.scrollTop = 0; if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([t]).catch(function(){}); };
+  window.__hideTeacher = function(){ document.querySelectorAll('.slide.teacher.active').forEach(function(t){ t.classList.remove('active'); }); slides[i].classList.add('active'); };
+  window.next = function(){ show(i + 1); };
+  window.prev = function(){ show(i - 1); };
+  document.addEventListener('keydown', function(e) {
+    if (/^(INPUT|TEXTAREA|SELECT)$/i.test((e.target || {}).tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End')  { e.preventDefault(); show(slides.length - 1); }
+    else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+  });
+  var h = parseInt((location.hash || '').replace('#', ''), 10);
+  if (!isNaN(h) && h >= 1 && h <= slides.length) show(h - 1); else show(0);
+  window.__slidesShow = show;
+  window.__slidesIndex = function () { return i; };
+})();
+(function initSlideTools() {
+  function ready() { if (!window.CFDSlideTools) return; window.CFDSlideTools.init({ slidesSelector: '.slide:not(.teacher)', activeClass: 'active', hudSelector: '.hud', projectName: 'sem1-20-slides', getCurrentIndex: function () { return window.__slidesIndex ? window.__slidesIndex() : 0; }, onGoToSlide: function (n) { if (window.__slidesShow) window.__slidesShow(n); } }); }
+  if (window.CFDSlideTools) ready(); else window.addEventListener('load', ready);
+})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/slide-notes.js"></script>
+</body>
+</html>

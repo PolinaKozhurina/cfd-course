@@ -170,14 +170,14 @@ window.MathJax = {
 <td>×4</td>
 <td>Адаптивный выбор шаблона</td></tr>
 
-<tr><td><a class="method-link" href="s1-26.html#interactive">WENO-3</a></td>
-<td><span class="cmp-badge badge-ord3">3</span></td>
+<tr><td><a class="method-link" href="s1-26.html#interactive">WENO-5</a></td>
+<td><span class="cmp-badge badge-ord3">5</span></td>
 <td><span class="cmp-badge badge-yes">да</span></td>
 <td><span class="cmp-badge badge-yes">да</span></td>
 <td>×5</td>
 <td>Сглаженные веса; лучше ENO на гладком</td></tr>
 
-<tr><td><a class="method-link" href="s1-27.html#interactive">МакКормак</a></td>
+<tr><td><a class="method-link" href="s1-27.html#interactive">Мак-Кормак</a></td>
 <td><span class="cmp-badge badge-ord2">2</span></td>
 <td><span class="cmp-badge badge-no">нет</span></td>
 <td><span class="cmp-badge badge-no">нет</span></td>
@@ -248,7 +248,7 @@ window.MathJax = {
 
 <h2 id="convergence">Численная проверка порядка сходимости</h2>
 
-<p>На гладкой синусоидальной волне \(u_0(x) = \sin(2\pi x)\) в уравнении переноса \(u_t + u_x = 0\). После одного полного оборота (t=1) \(L_2\)-ошибка измеряется на сетках \(N = 40, 80, 160, 320\). Теоретический порядок (на гладком решении): уголок — 1, Лакс-Вендрофф и МакКормак — 2, ENO-3 / WENO-3 — 3.</p>
+<p>На гладкой синусоидальной волне \(u_0(x) = \sin(2\pi x)\) в уравнении переноса \(u_t + u_x = 0\). После одного полного оборота (t=1) \(L_2\)-ошибка измеряется на сетках \(N = 40, 80, 160, 320\). Теоретический порядок (на гладком решении): уголок — 1, Лакс-Вендрофф и Мак-Кормак — 2, ENO-3 / WENO-3 — 3.</p>
 
 <div style="margin:1rem 0">
   <button id="convRun" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:8px 20px;font-family:'Source Serif 4',serif;font-size:.88rem;font-weight:600;cursor:pointer">▶ Посчитать p-сходимость</button>
@@ -263,7 +263,7 @@ window.MathJax = {
 
 <ul>
 <li><strong>Учебный пример, задача Сода:</strong> начните с HLLC (простая реализация, резкие контакты) или Рое с энтр. коррекцией.</li>
-<li><strong>Нужна строгая монотонность:</strong> HLL (простейший вариант), HLLC, или Годунов с точным решателем. Избегайте Лакс-Вендрофф и МакКормак без вязкости.</li>
+<li><strong>Нужна строгая монотонность:</strong> HLL (простейший вариант), HLLC, или Годунов с точным решателем. Избегайте Лакс-Вендрофф и Мак-Кормак без вязкости.</li>
 <li><strong>Нужна высокая точность на гладких областях:</strong> Колган-Родионов (MUSCL+RK2) с HLLC — 2-й порядок без осцилляций. Для ещё большей точности — WENO-3 или WENO-5.</li>
 <li><strong>Сильные ударные волны, сложный УРС:</strong> Ошер (с энтр. фиксом) или Годунов с точным решателем. На несовершенных УРС линеаризация Рое может давать ошибки.</li>
 <li><strong>Лагранжевы задачи:</strong> схема «крест» (§13) с искусственной вязкостью фон Неймана-Рихтмайера. Формы вязкости обсуждаются в §25.</li>
@@ -656,7 +656,7 @@ document.getElementById('errRun').addEventListener('click', computeErrors);
 var SCALAR_METHODS = {
   upwind: {name: 'Уголок', color: '#1a6b5a', thOrder: 1, fn: stepUpwind },
   lw:     {name: 'Лакс-Вендрофф', color: '#b44a2d', thOrder: 2, fn: stepLW },
-  mc:     {name: 'МакКормак', color: '#a0520d', thOrder: 2, fn: stepMC },
+  mc:     {name: 'Мак-Кормак', color: '#a0520d', thOrder: 2, fn: stepMC },
   eno3:   {name: 'ENO-3', color: '#3a5ba0', thOrder: 3, fn: stepENO3 },
   weno3:  {name: 'WENO-3', color: '#7030a0', thOrder: 3, fn: stepWENO3 }
 };
@@ -705,7 +705,7 @@ function enoFlux(u, i){
   var s0 = U(-r), s1 = U(-r+1), s2 = U(-r+2);
   if (r === 2) return (1/3)*s0 - (7/6)*s1 + (11/6)*s2;
   if (r === 1) return -(1/6)*s0 + (5/6)*s1 + (1/3)*s2;
-  return (11/6)*s0 - (7/6)*s1 + (1/3)*s2;
+  return (1/3)*s0 + (5/6)*s1 - (1/6)*s2;
 }
 function stepENO3(u, r){
   var N=u.length;

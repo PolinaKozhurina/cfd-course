@@ -108,7 +108,8 @@
               { href: "sem1/s1-13.html", label: "§13 Схема «крест»" },
               { href: "sem1/s1-14.html", label: "§14 Устойч. «крест»" },
               { href: "sem1/s1-15.html", label: "§15 Метод Годунова" },
-              { href: "sem1/s1-15a.html", label: "§15а Реконструкция в ячейке" }
+              { href: "sem1/s1-15a.html", label: "§15а Реконструкция в ячейке" },
+              { href: "sem1/s1-15b.html", label: "§15б Предельная реконструкция" }
           ]},
           { title: "Решатели Римана", items: [
               { href: "sem1/s1-18.html", label: "§16 Классификация" },
@@ -120,7 +121,7 @@
           { title: "Высокий порядок", items: [
               { href: "sem1/s1-25.html", label: "§21 ENO" },
               { href: "sem1/s1-26.html", label: "§22 WENO" },
-              { href: "sem1/s1-27.html", label: "§23 МакКормак" }
+              { href: "sem1/s1-27.html", label: "§23 Мак-Кормак" }
           ]},
           { title: "Стабилизация", items: [
               { href: "sem1/s1-28.html", label: "§24 Диффузия" },

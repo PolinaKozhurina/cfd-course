@@ -250,6 +250,34 @@
       return { rejected: rejected, remark: remark, effectiveDone: Math.max(0, done - rejectedOk) };
     },
 
+    // Доля засчитанных задач лабы, 0..1: автопроверка пройдена или преподаватель
+    // засчитал с замечанием; отклонённые задачи не считаются.
+    labShare: function (progress, labInfo) {
+      if (!progress) return 0;
+      const tasks = progress.tasks || {}, rv = progress.review || {};
+      const total = progress.total || (labInfo && labInfo.total) || 0;
+      if (!total) return 0;
+      const ids = new Set(Object.keys(tasks).concat(Object.keys(rv)));
+      let n = 0;
+      ids.forEach(id => {
+        const st = (rv[id] || {}).status;
+        if (st !== "rejected" && (tasks[id] === "ok" || st === "remark")) n++;
+      });
+      return Math.min(1, n / total);
+    },
+    // { uid: доля } по всем лабам курса с равным весом; контрольные (standalone) не входят.
+    courseLabShares: async function (cid) {
+      const labs = API.labsOf(cid).filter(l => !l.standalone), byId = {}, sum = {};
+      labs.forEach(l => { byId[l.id] = l; });
+      const snap = await db.collection("lab_progress").where("courseId", "==", cid).get();
+      snap.forEach(d => {
+        const p = d.data(), l = byId[p.labId];
+        if (l && p.uid) sum[p.uid] = (sum[p.uid] || 0) + API.labShare(p, l);
+      });
+      Object.keys(sum).forEach(u => { sum[u] /= labs.length; });
+      return sum;
+    },
+
     // ---- сеансы ----
     getSession: async function (cid, lab) {
       try { const d = await db.collection("lab_sessions").doc(sid(cid, lab)).get(); return d.exists ? d.data() : null; }

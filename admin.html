@@ -782,7 +782,7 @@ if (location.search.indexOf('embedded=1') !== -1) {
 <script src="js/enrollments.js?v=20260907g"></script>
 <script src="js/homework.js?v=20261110c"></script>
 <script src="js/attendance.js?v=20260907g"></script>
-<script src="js/labs.js?v=20261018"></script>
+<script src="js/labs.js?v=20261214"></script>
 <script src="js/quiz.js?v=20261018"></script>
 <script src="js/update-check.js?v=20260907g"></script>
 <script src="js/gating.js?v=20260907g"></script>
@@ -3240,6 +3240,39 @@ function renderTasks() {
   tbody.innerHTML = html;
 }
 
+// ---- Графа «Прогресс» для курсов с закрытыми лабами ----
+const _labShares = {};   // cid -> { uid: доля } | 'loading' | 'error'
+function gradesHasLabs(cid) { return !!(window.CFDLabs && CFDLabs.labsOf(cid).some(l => !l.standalone)); }
+function pctBar(label, pct, title) {
+  const col = pct === null ? 'var(--text3)' : (pct >= 80 ? '#1a6b5a' : (pct >= 60 ? '#854f0b' : '#c44'));
+  return `<div style="display:flex;align-items:center;gap:.4rem;font-family:'JetBrains Mono',monospace;font-size:.7rem;margin:.1rem 0" title="${title}">
+    <span style="width:5.6em;color:var(--text3)">${label}</span>
+    <div style="flex:1;background:var(--track,#ede6da);border-radius:3px;height:7px;min-width:50px"><div style="background:${col};height:100%;border-radius:3px;width:${pct || 0}%"></div></div>
+    <span style="color:${col};font-weight:700;width:3.2em;text-align:right">${pct === null ? '—' : pct + '%'}</span></div>`;
+}
+function labPctHtml(uid, cid) {
+  const s = _labShares[cid];
+  if (!s || typeof s === 'string') return pctBar('лабы', null, s === 'error' ? 'не удалось загрузить лабы' : 'загрузка…');
+  return pctBar('лабы', Math.round(100 * (s[uid] || 0)), 'Засчитанные задачи всех лаб, вес лаб одинаковый');
+}
+function semPctHtml(g, scheme) {
+  const parts = scheme.parts.filter(p => p.key !== 'final');
+  const has = p => g[p.key] !== undefined && g[p.key] !== null && g[p.key] !== '';
+  if (!parts.some(has)) return pctBar('полусем.', null, 'Баллы за полусеместры не выставлены');
+  const sum = parts.reduce((a, p) => a + (has(p) ? Number(g[p.key]) : 0), 0), max = parts.reduce((a, p) => a + p.max, 0);
+  return pctBar('полусем.', Math.round(100 * sum / max), 'Полусеместровые 1 и 2: ' + sum + ' из ' + max);
+}
+async function loadLabShares(cid) {
+  if (_labShares[cid] === 'loading') return;
+  if (!_labShares[cid]) _labShares[cid] = 'loading';
+  let res;
+  try { res = await CFDLabs.courseLabShares(cid); } catch (e) { console.error('Прогресс лаб:', e); res = 'error'; }
+  _labShares[cid] = res;
+  document.querySelectorAll('[id^="labpct-"][id$="_' + cid + '"]').forEach(el => {
+    el.innerHTML = labPctHtml(el.id.slice(7, -(cid.length + 1)), cid);
+  });
+}
+
 function renderGrades() {
   // Раскрывающиеся папки: Курс → Группа → студенты.
   // Раньше была одна сплошная таблица — теперь двухуровневый accordion
@@ -3249,6 +3282,12 @@ function renderGrades() {
   const enrollsByUid = window._enrollmentsByUid || {};
 
   function progressCell(uid, cid) {
+    // Курс с закрытыми лабами (ЧМ): доля засчитанных задач лаб и сумма
+    // полусеместровых; сданные ДЗ здесь ничего не говорят об успеваемости.
+    if (gradesHasLabs(cid)) {
+      const docId = uid + '_' + cid;
+      return `<div id="labpct-${docId}">${labPctHtml(uid, cid)}</div><div id="sempct-${docId}">${semPctHtml(allIndividualGrades[docId] || {}, cfdGradeScheme(cid))}</div>`;
+    }
     // Прогресс = сколько ДЗ по курсу студент сдал (submissions с файлами
     // или ссылками) / сколько ДЗ по курсу вообще есть.
     const total   = (window._hwByCourse       && window._hwByCourse[cid])         || 0;
@@ -3385,6 +3424,8 @@ function renderGrades() {
   card.innerHTML = `<h3>Индивидуальные оценки</h3>
     <p style="font-size:.85rem;color:var(--text2);margin-bottom:.8rem">Итого 100 баллов: полусеместровые 1 и 2 — по 25 баллов, зачёт или экзамен — до 50 баллов. <strong>Численные методы:</strong> допуск к экзамену при сумме полусеместровых не меньше 30. Раскладка по <em>курсам</em> и <em>рабочим группам</em> (у численных методов рабочих групп нет — общий список); сводная ведомость по учебным группам — на вкладке «Ведомость».</p>
     ${out}`;
+  // Лабы читаем, только когда вкладка открыта (renderGrades вызывается и при загрузке страницы).
+  if (container.offsetParent !== null) cids.filter(gradesHasLabs).forEach(loadLabShares);
 }
 
 // ===== Ведомость: курс → учебная группа → студенты по алфавиту =====
@@ -3566,6 +3607,8 @@ async function autoSaveGrade(docId) {
     await db.collection('individual_grades').doc(docId).set(payload, { merge: true });
     allIndividualGrades[docId] = saved;
     row.querySelector('.grade-total').innerHTML = gradeTotalHtml(saved, scheme);
+    const semEl = document.getElementById('sempct-' + docId);
+    if (semEl) semEl.innerHTML = semPctHtml(saved, scheme);
     row.style.transition = 'background .3s';
     row.style.background = 'rgba(26,107,90,0.12)';
     setTimeout(() => { row.style.background = ''; }, 1000);

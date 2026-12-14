@@ -253,17 +253,27 @@
     // Доля засчитанных задач лабы, 0..1: автопроверка пройдена или преподаватель
     // засчитал с замечанием; отклонённые задачи не считаются.
     labShare: function (progress, labInfo) {
-      if (!progress) return 0;
+      const c = API.labCredited(progress, labInfo);
+      return c.total ? c.n / c.total : 0;
+    },
+    // Засчитанные задачи: { n, total }, n не больше total.
+    labCredited: function (progress, labInfo) {
+      if (!progress) return { n: 0, total: (labInfo && labInfo.total) || 0 };
       const tasks = progress.tasks || {}, rv = progress.review || {};
       const total = progress.total || (labInfo && labInfo.total) || 0;
-      if (!total) return 0;
       const ids = new Set(Object.keys(tasks).concat(Object.keys(rv)));
       let n = 0;
       ids.forEach(id => {
         const st = (rv[id] || {}).status;
         if (st !== "rejected" && (tasks[id] === "ok" || st === "remark")) n++;
       });
-      return Math.min(1, n / total);
+      return { n: Math.min(total, n), total: total };
+    },
+    // Доля по всем лабам курса для одного студента (список — listMyProgress).
+    myCourseShare: function (cid, list) {
+      const labs = API.labsOf(cid).filter(l => !l.standalone);
+      if (!labs.length) return null;
+      return labs.reduce((s, l) => s + API.labShare((list || []).find(p => p.courseId === cid && p.labId === l.id), l), 0) / labs.length;
     },
     // { uid: доля } по всем лабам курса с равным весом; контрольные (standalone) не входят.
     courseLabShares: async function (cid) {

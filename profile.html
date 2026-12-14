@@ -133,12 +133,15 @@ td{padding:5px 10px;border:1px solid var(--border)}
   </div>
 
   <div class="stats">
-    <div class="stat"><div class="num" id="statPassed">0</div><div class="label">Принято</div></div>
-    <div class="stat"><div class="num" id="statFailed">0</div><div class="label">С ошибками</div></div>
-    <div class="stat"><div class="num" id="statPending">0</div><div class="label">Не сдано</div></div>
-    <div class="stat"><div class="num" id="statProgress">—</div><div class="label">Прогресс зачёта</div></div>
-    <div class="stat"><div class="num" id="statZachet">—</div><div class="label">Зачёт (50)</div></div>
-    <div class="stat"><div class="num" id="statExam">—</div><div class="label">Экзамен (50)</div></div>
+    <div class="stat stat-legacy"><div class="num" id="statPassed">0</div><div class="label">Принято</div></div>
+    <div class="stat stat-legacy"><div class="num" id="statFailed">0</div><div class="label">С ошибками</div></div>
+    <div class="stat stat-legacy"><div class="num" id="statPending">0</div><div class="label">Не сдано</div></div>
+    <div class="stat stat-legacy"><div class="num" id="statProgress">—</div><div class="label">Прогресс зачёта</div></div>
+    <div class="stat stat-legacy"><div class="num" id="statZachet">—</div><div class="label">Зачёт (50)</div></div>
+    <div class="stat stat-legacy"><div class="num" id="statExam">—</div><div class="label">Экзамен (50)</div></div>
+    <div class="stat stat-course" style="display:none"><div class="num" id="statLabs">—</div><div class="label">Лабораторные</div></div>
+    <div class="stat stat-course" style="display:none"><div class="num" id="statSem">—</div><div class="label">Полусеместровые</div></div>
+    <div class="stat stat-course" style="display:none"><div class="num" id="statTotal">—</div><div class="label">Итого (100)</div></div>
   </div>
 
   <div id="gradesByCourse" style="display:none">
@@ -213,7 +216,7 @@ td{padding:5px 10px;border:1px solid var(--border)}
 <script src="js/workgroups.js?v=20260907g"></script>
 <script src="js/homework.js?v=20261110c"></script>
 <script src="js/attendance.js?v=20260907g"></script>
-<script src="js/labs.js?v=20261018"></script>
+<script src="js/labs.js?v=20261214b"></script>
 <script src="js/update-check.js?v=20260907g"></script>
 <style>
 .mycourse-row{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;border:1px solid var(--border);border-radius:6px;background:var(--bg2)}
@@ -881,7 +884,7 @@ td{padding:5px 10px;border:1px solid var(--border)}
       const early = listedMe && fromMs !== null && Date.now() < fromMs;
       const late = listedMe && untilMs !== null && Date.now() >= untilMs;
       const openForMe = listedMe && !early && !late;
-      const done = p ? (p.done || 0) : 0, total = (p && p.total) || it.lab.total || 0;
+      const cr = CFDLabs.labCredited(p, it.lab), done = cr.n, total = cr.total;
       const pct = total ? Math.round(100 * done / total) : 0;
       const passedThis = CFDLabs.passed(p, it.lab);
       const rvRej = (p && CFDLabs.reviewStats) ? CFDLabs.reviewStats(p).rejected : 0;
@@ -900,8 +903,10 @@ td{padding:5px 10px;border:1px solid var(--border)}
         + '<div>'
           + '<div style="font-family:\'Playfair Display\',serif;font-size:.95rem;color:var(--text)">' + hwEsc(it.lab.title) + '</div>'
           + '<div style="font-size:.72rem;color:var(--text3);margin-bottom:.2rem">' + hwEsc(c.name) + ' · последнее сохранение: ' + upd + '</div>'
-          + '<div style="display:flex;align-items:center;gap:.5rem"><div style="flex:1;height:6px;background:#e6dfd0;border-radius:3px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + color + '"></div></div>'
-          + '<span style="font-family:\'JetBrains Mono\',monospace;font-size:.8rem;font-weight:700;color:' + color + '">' + done + '/' + total + (rvRej ? ' <span style="color:#c44" title="отклонено преподавателем — пометки под задачами в лабе">⚠ откл. ' + rvRej + '</span>' : '') + (passedThis ? ' ✓ зачтено' : ' · зачёт ставит преподаватель') + '</span></div>'
+          + (it.lab.standalone
+            ? '<div style="font-size:.78rem;color:var(--text2)">Проверено преподавателем вручную, балл учтён в «Полусеместровом 1» (раздел «Оценки»)</div>'
+            : '<div style="display:flex;align-items:center;gap:.5rem"><div style="flex:1;height:6px;background:#e6dfd0;border-radius:3px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + color + '"></div></div>'
+          + '<span style="font-family:\'JetBrains Mono\',monospace;font-size:.8rem;font-weight:700;color:' + color + '">' + done + '/' + total + (rvRej ? ' <span style="color:#c44" title="отклонено преподавателем — пометки под задачами в лабе">⚠ откл. ' + rvRej + '</span>' : '') + (passedThis ? ' ✓ зачтено' : ' · зачёт ставит преподаватель') + '</span></div>')
         + '</div>'
         + '<div>' + action + '</div>'
         + '</div>');
@@ -1194,6 +1199,16 @@ firebase.auth().onAuthStateChanged(async user => {
       const parts = [];
       // Общая шапка (сумма/средняя) — покажем позже, если наберётся.
       let totalZachet = 0, totalExam = 0, gradedCourses = 0;
+      // Курсы с закрытыми лабами: проценты по лабам и полусеместровым.
+      const withLabs = approved.filter(c => window.CFDLabs && CFDLabs.labsOf(c.id).some(l => !l.standalone));
+      let labList = null;
+      if (withLabs.length) { try { labList = await CFDLabs.listMyProgress(user.uid); } catch(_) {} }
+      const pctColor = p => p >= 80 ? '#1a6b5a' : (p >= 60 ? '#854f0b' : '#c44');
+      const pctBar = (label, p, note) => '<div style="display:grid;grid-template-columns:9.5em 1fr 3.4em;gap:.6rem;align-items:center;font-size:.82rem;margin-top:.35rem">'
+        + '<span style="color:var(--text2)">' + label + '</span>'
+        + '<div style="height:7px;background:#e6dfd0;border-radius:3px;overflow:hidden"><div style="height:100%;width:' + p + '%;background:' + pctColor(p) + '"></div></div>'
+        + '<b style="font-family:\'JetBrains Mono\',monospace;text-align:right;color:' + pctColor(p) + '">' + p + '%</b></div>'
+        + '<div style="font-size:.72rem;color:var(--text3)">' + note + '</div>';
 
       for (const c of approved) {
         let g = {};
@@ -1210,6 +1225,22 @@ firebase.auth().onAuthStateChanged(async user => {
         if (e !== null) { totalExam   += e; }
         const anyPart = scheme.parts.some(p => has(p.key));
         const total = r1(scheme.parts.reduce((s, p) => s + (has(p.key) ? Number(g[p.key]) : 0), 0));
+        let progHtml = '', labPct = null, semPct = null;
+        if (withLabs.indexOf(c) !== -1) {
+          const share = labList ? CFDLabs.myCourseShare(c.id, labList) : null;
+          const sem = scheme.parts.filter(p => p.key !== 'final'), semMax = sem.reduce((s, p) => s + p.max, 0);
+          const semSum = r1(sem.reduce((s, p) => s + (has(p.key) ? Number(g[p.key]) : 0), 0));
+          if (share !== null) { labPct = Math.round(100 * share); progHtml += pctBar('Лабораторные', labPct, 'засчитанные задачи, вес всех лабораторных одинаковый'); }
+          if (sem.some(p => has(p.key))) { semPct = Math.round(100 * semSum / semMax); progHtml += pctBar('Полусеместровые', semPct, semSum + ' из ' + semMax + ' баллов'); }
+          if (!userGroup && approved.length === 1) {
+            document.querySelectorAll('.stat-legacy').forEach(x => { x.style.display = 'none'; });
+            document.querySelectorAll('.stat-course').forEach(x => { x.style.display = ''; });
+            const set = (id, t, p) => { const x = document.getElementById(id); x.textContent = t; if (p !== null) x.style.color = pctColor(p); };
+            set('statLabs', labPct === null ? '—' : labPct + '%', labPct);
+            set('statSem', semPct === null ? '—' : semPct + '%', semPct);
+            set('statTotal', anyPart ? String(total) : '—', null);
+          }
+        }
         let admitHtml = '';
         if (scheme.admit) {
           const a = r1(scheme.admit.keys.reduce((s, k) => s + (has(k) ? Number(g[k]) : 0), 0));
@@ -1229,6 +1260,7 @@ firebase.auth().onAuthStateChanged(async user => {
           + scheme.parts.map(p => '<div class="grade-box" style="padding:.6rem"><div class="grade-num" style="font-size:2rem">' + (has(p.key) ? g[p.key] : '—') + '</div><div class="grade-label">из ' + p.max + ' · ' + p.label + '</div></div>').join('')
           + '<div class="grade-box" style="padding:.6rem;border-color:var(--accent2)"><div class="grade-num" style="font-size:2rem;color:var(--accent2)">' + (anyPart ? total : '—') + '</div><div class="grade-label">из 100 · Итого</div></div>'
           + '</div>'
+          + progHtml
           + admitHtml
           + (g.comment ? '<div style="font-size:.88rem;color:var(--text);font-style:italic;margin-top:.5rem">«' + g.comment + '»</div>' : '')
           + '</div>'

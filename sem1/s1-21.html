@@ -14,166 +14,258 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<style>
+.problem{background:var(--bg2);border-left:3px solid var(--accent);padding:.8rem 1.2rem;border-radius:0 6px 6px 0;margin:1rem 0}
+.example{background:var(--bg2);border-left:3px solid var(--accent3);padding:.8rem 1.2rem;border-radius:0 6px 6px 0;margin:1rem 0}
+.step{border:1px solid var(--border);border-radius:6px;padding:.7rem 1.1rem;margin:1rem 0}
+.step>.h{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:.3rem}
+.tbl{overflow-x:auto;margin:.6rem 0 1rem}
+table.cmp{border-collapse:collapse;width:100%;font-size:.92rem}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--border);padding:.35rem .7rem;text-align:left;vertical-align:top}
+table.cmp th{border-bottom:2px solid var(--border);font-weight:600}
+.figure svg{color:var(--text);width:100%;height:auto;max-width:100%}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.main-inner h3{margin-top:1.3rem}
+.part{font-family:'Playfair Display',serif;font-weight:900;font-size:1.15rem;color:var(--accent);margin:2.2rem 0 .3rem;padding-top:.8rem;border-top:2px solid var(--border)}
+@media (max-width:760px){.pair{grid-template-columns:1fr}}
+
+.figure{overflow-x:auto}
+.figure img.anim{max-width:100%;height:auto;border-radius:4px}
+html.dark .figure{background:#faf8f4}
+.main-inner p a,.main-inner li a{color:var(--accent)}
+.figure svg{display:block;margin:0 auto}
+table.num td:not(:first-child),table.num th:not(:first-child){text-align:right;white-space:nowrap}
+table.cmp td .MathJax{white-space:nowrap}
+</style>
 </head>
 <body>
 <script src="../js/nav.js"></script>
 
 <nav class="sidebar">
-  <h2>§19 HLL</h2>
-  <div class="g">Содержание</div>
-  <a href="#position">Положение в классификации</a>
-  <a href="#two-wave">Двухволновая модель</a>
-  <a href="#outside">Решение вне интервала</a>
-  <a href="#intermediate">Промежуточное состояние</a>
-  <a href="#derivation">Вывод u*</a>
-  <a href="#flux">Численный поток</a>
-  <a href="#flux-derivation">Вывод F_HLL</a>
-  <a href="#speeds">Оценка скоростей</a>
-  <a href="#properties">Свойства</a>
-  <a href="#disadvantage">Недостаток</a>
+  <h2>§19 Метод HLL</h2>
+  <div class="g">Часть I. Построение потока</div>
+  <a href="#two-wave">§19.1. Модель с двумя волнами</a>
+  <a href="#intermediate">§19.2. Среднее состояние</a>
+  <a href="#flux">§19.3. Поток HLL</a>
+  <a href="#sample">§19.4. Пример: задача Сода</a>
+  <div class="g">Часть II. Скорости крайних волн</div>
+  <a href="#speeds">§19.5. Три способа оценки</a>
+  <a href="#rusanov">§19.6. Частный случай: симметричные скорости</a>
+  <div class="g">Часть III. Свойства</div>
+  <a href="#positivity">§19.7. Положительность</a>
+  <a href="#shock">§19.8. Одиночная ударная волна</a>
+  <a href="#disadvantage">§19.9. Размывание контактного разрыва</a>
+  <a href="#results">§19.10. Результаты расчётов</a>
+  <a href="#interactive">§19.11. Интерактив: поток HLL на тестах Торо</a>
+  <a href="#summary">§19.12. Итоги</a>
   <div class="sep"></div>
   <div class="g">Навигация</div>
   <a href="s1-20.html">← §18 Метод Ошера</a>
   <a href="s1-22.html">→ §20 Метод HLLC</a>
 </nav>
-<div class="main"><div class="main-inner">
+
+<div class="main">
+<div class="main-inner">
 <span class="lecture-tag tag-riemann">Задача Римана</span>
 <div class="lecture-num">§19 · Семестр 1</div>
-<h1>Метод HLL (Harten–Lax–van Leer)</h1>
+<h1>Метод HLL: две волны и одно среднее состояние</h1>
 
-<h2 id="position">Положение метода HLL среди приближённых решателей</h2>
+<p>Методы Роу и Ошера используют собственные векторы или инварианты Римана, то есть подробные сведения о системе. Метод HLL, предложенный Хартеном, Лаксом и ван Лиром (A.&nbsp;Harten, P.&nbsp;Lax, B.&nbsp;van Leer, 1983), обходится двумя числами — скоростями крайних волн. Всё, что находится между ними, заменяется одним постоянным состоянием.</p>
 
-<p>Метод HLL (Harten–Lax–van Leer) относится к классу <em>многоволновых</em> приближённых решателей задачи Римана. В отличие от линеаризованных методов (§17) и методов интегрирования вдоль пути (§18), метод HLL не использует полное характеристическое разложение системы, а аппроксимирует решение задачи Римана <strong>двумя предельными волнами</strong>, ограничивающими область взаимодействия. Такой подход обеспечивает простоту алгоритма и высокую устойчивость схемы при сохранении консервативности.</p>
+<p>В части I поток выводится из интегрального условия §16.4. В части II обсуждается выбор скоростей. В части III доказываются основные свойства: положительность и сильное размывание контактного разрыва.</p>
 
-<h2 id="two-wave">Двухволновая аппроксимация решения задачи Римана</h2>
+<div class="part">Часть I. Построение потока</div>
 
-<p>Рассмотрим задачу Римана для одномерной системы законов сохранения \(\partial_t\mathbf{u} + \partial_x\mathbf{f}(\mathbf{u}) = 0\) с начальными состояниями \(\mathbf{u}_L\) и \(\mathbf{u}_R\). В методе HLL предполагается, что все элементарные волны, возникающие в точном решении, распространяются внутри интервала между двумя скоростями</p>
+<h2 id="two-wave">§19.1. Модель с двумя волнами</h2>
 
-<div class="eq">\[
-S_L \le \frac{x}{t} \le S_R,
-\]</div>
-
-<p>где \(S_L\) и \(S_R\) — оценки минимальной и максимальной скоростей распространения волн в решении задачи Римана.</p>
-
-<h2 id="outside">Решение вне интервала волн</h2>
-
-<p>Вне этого интервала решение считается постоянным и совпадает с исходными состояниями \(\mathbf{u}_L\) (при \(x/t < S_L\)) и \(\mathbf{u}_R\) (при \(x/t > S_R\)) соответственно.</p>
-
-<h2 id="intermediate">Промежуточное состояние HLL</h2>
-
-<p>Внутри области \(S_L t < x < S_R t\) решение аппроксимируется <em>одним постоянным</em> промежуточным состоянием \(\mathbf{u}^*\). Это состояние определяется из интегральных соотношений баланса по области взаимодействия волн.</p>
-
-<h2 id="derivation">Вывод промежуточного состояния</h2>
-
-<p>Используя законы сохранения, запишем баланс консервативных величин в области \([S_L t, S_R t]\):</p>
+<p>Пусть известны оценки \(S_L\lt S_R\) скоростей самой быстрой левой и самой быстрой правой волны. Приближённое решение принимается в виде</p>
 
 <div class="eq">\[
-(S_R - S_L)\mathbf{u}^* = S_R\mathbf{u}_R - S_L\mathbf{u}_L - \bigl(\mathbf{f}(\mathbf{u}_R) - \mathbf{f}(\mathbf{u}_L)\bigr).
-\]</div>
-
-<p>Откуда получаем выражение</p>
-
-<div class="eq">\[
-\mathbf{u}^* = \frac{S_R\mathbf{u}_R - S_L\mathbf{u}_L - \mathbf{f}(\mathbf{u}_R) + \mathbf{f}(\mathbf{u}_L)}{S_R - S_L}.
+\hat{\mathbf Q}(x/t)=\begin{cases}\mathbf Q_L,&x/t\lt S_L,\\ \mathbf Q_*,&S_L\lt x/t\lt S_R,\\ \mathbf Q_R,&x/t\gt S_R.\end{cases}
 \tag{19.1}
 \]</div>
 
-<p>Таким образом, метод HLL заменяет сложную волновую структуру точного решения задачи Римана на простую двухволновую модель с одним промежуточным состоянием.</p>
-
-<h2 id="flux">Численный поток метода HLL</h2>
-
-<p>Численный поток определяется в зависимости от знаков скоростей \(S_L\) и \(S_R\) и имеет следующий вид:</p>
-
-<div class="eq">\[
-\mathbf{F}_\text{HLL} = \begin{cases}
-\mathbf{f}(\mathbf{u}_L), & S_L \ge 0, \\[8pt]
-\dfrac{S_R\mathbf{f}(\mathbf{u}_L) - S_L\mathbf{f}(\mathbf{u}_R) + S_L S_R(\mathbf{u}_R - \mathbf{u}_L)}{S_R - S_L}, & S_L < 0 < S_R, \\[8pt]
-\mathbf{f}(\mathbf{u}_R), & S_R \le 0.
-\end{cases}
-\tag{21.2}
-\]</div>
-
-<p>Эта формула является <em>центральным результатом метода HLL</em> и полностью определяет численный поток через границу ячейки.</p>
-
-<h2 id="flux-derivation">Вывод формулы потока</h2>
-
-<p>Поток (19.2) получается из условий Ранкина–Гюгонио на каждой из двух волн. Для левой волны:</p>
-
-<div class="eq">\[
-\mathbf{F}^* = \mathbf{f}(\mathbf{u}_L) + S_L(\mathbf{u}^* - \mathbf{u}_L).
-\]</div>
-
-<p>Подстановка (19.1) и упрощение даёт среднюю ветвь формулы (19.2). Крайние ветви соответствуют случаям, когда обе волны бегут в одну сторону (сверхзвуковое течение).</p>
-
-<h2 id="speeds">Оценка скоростей волн</h2>
-
-<p>Ключевым элементом метода HLL является выбор оценок скоростей \(S_L\) и \(S_R\). На практике используются оценки, основанные на характеристических скоростях матрицы Якоби. Для уравнений Эйлера часто принимают</p>
-
-<div class="eq">\[
-S_L = \min(v_L - a_L,\; v_R - a_R), \qquad S_R = \max(v_L + a_L,\; v_R + a_R),
-\]</div>
-
-<p>где \(v\) — скорость потока, \(a\) — скорость звука в соответствующем состоянии. Такой выбор обеспечивает, что область взаимодействия волн <em>гарантированно</em> содержит все волны точного решения.</p>
-
-<div class="remark">
-<strong>Альтернативные оценки.</strong> Помимо простых оценок по характеристическим скоростям, существуют более точные формулы с учётом средних по Рое (Einfeldt, 1988) или акустических приближений. Улучшение оценок \(S_L, S_R\) повышает точность метода без увеличения вычислительных затрат.
+<div class="figure">
+<svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Волновая модель HLL" style="max-width:640px;font-family:'Source Serif 4',Georgia,serif"><path d="M300.0 235.0L120.0 55.0L530.0 55.0Z" fill="#1a6b5a" fill-opacity="0.13"/><line x1="40.0" y1="235.0" x2="610.0" y2="235.0" stroke="#6b5d4f" stroke-width="1.3"/><path d="M610.0 235.0L601.0 238.6L601.0 231.4Z" fill="#6b5d4f"/><line x1="300.0" y1="235.0" x2="300.0" y2="22.0" stroke="#6b5d4f" stroke-width="1.3"/><path d="M300.0 22.0L303.6 31.0L296.4 31.0Z" fill="#6b5d4f"/><text x="616.0" y="240.0" font-size="15" text-anchor="start" fill="#2c2419"><tspan font-style="italic">x</tspan></text><text x="312.0" y="28.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">t</tspan></text><line x1="300.0" y1="235.0" x2="120.0" y2="55.0" stroke="#3a5ba0" stroke-width="2.6"/><line x1="300.0" y1="235.0" x2="530.0" y2="55.0" stroke="#b44a2d" stroke-width="2.6"/><text x="112.0" y="48.0" font-size="15" text-anchor="middle" fill="#3a5ba0"><tspan font-style="italic">x</tspan> = <tspan font-style="italic">S<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan>t</tspan></text><text x="545.0" y="48.0" font-size="15" text-anchor="middle" fill="#b44a2d"><tspan font-style="italic">x</tspan> = <tspan font-style="italic">S<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan>t</tspan></text><text x="110.0" y="180.0" font-size="18" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="13.3">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="520.0" y="180.0" font-size="18" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="13.3">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="345.0" y="110.0" font-size="20" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="14.8">*</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="300.0" y="268.0" font-size="14" text-anchor="middle" fill="#6b5d4f">внутри сектора решение заменено одним постоянным состоянием</text></svg>
+<div class="caption">Рис. 1. Модель HLL. Контактный разрыв внутри сектора не учитывается.</div>
 </div>
 
-<h2 id="properties">Свойства метода HLL</h2>
+<h2 id="intermediate">§19.2. Среднее состояние</h2>
 
-<p>Метод HLL является <strong>консервативным</strong> и <strong>устойчивым</strong> при выполнении условия Куранта. Он не требует вычисления собственных векторов системы и потому отличается простотой и вычислительной эффективностью. Благодаря учёту предельных скоростей волн метод обладает выраженными диссипативными свойствами, что делает его надёжным при расчёте разрывных решений.</p>
+<p>Состояние \(\mathbf Q_*\) однозначно определяется интегральным условием (16.3). Так как решение внутри сектора постоянно, левая часть условия равна \((S_R-S_L)\mathbf Q_*\), и</p>
 
-<h2 id="disadvantage">Основной недостаток</h2>
+<div class="eq">\[
+\mathbf Q_*=\frac{S_R\mathbf Q_R-S_L\mathbf Q_L-(\mathbf F_R-\mathbf F_L)}{S_R-S_L}.
+\tag{19.2}
+\]</div>
 
-<div class="remark">
-<strong>Основной недостаток метода HLL</strong> — неспособность корректно описывать <em>контактные разрывы</em>, поскольку вся волновая структура аппроксимируется одним промежуточным состоянием. Контактный разрыв (разрыв плотности при непрерывном давлении и скорости) полностью размазывается.
+<p>Если \(S_L\) и \(S_R\) охватывают все волны точного решения, то \(\mathbf Q_*\) есть <strong>среднее значение точного решения</strong> по сектору. Погрешность модели состоит только в осреднении.</p>
+
+<h2 id="flux">§19.3. Поток HLL</h2>
+
+<p>Если \(S_L\ge0\), все волны движутся вправо, и \(\hat{\mathbf F}=\mathbf F_L\). Если \(S_R\le0\), то \(\hat{\mathbf F}=\mathbf F_R\). При \(S_L\lt0\lt S_R\) используется первая из формул (16.4):</p>
+\[\hat{\mathbf F}=\mathbf F_L-S_L\mathbf Q_L+S_L\mathbf Q_*=\mathbf F_L+S_L(\mathbf Q_*-\mathbf Q_L).\]
+<p>Подстановка (19.2) даёт</p>
+
+<div class="eq">\[
+\hat{\mathbf F}_{HLL}=\begin{cases}\mathbf F_L,&S_L\ge0,\\[4pt] \dfrac{S_R\mathbf F_L-S_L\mathbf F_R+S_LS_R(\mathbf Q_R-\mathbf Q_L)}{S_R-S_L},&S_L\lt0\lt S_R,\\[8pt] \mathbf F_R,&S_R\le0.\end{cases}
+\tag{19.3}
+\]</div>
+
+<p>Вторая формула (16.4), \(\hat{\mathbf F}=\mathbf F_R+S_R(\mathbf Q_*-\mathbf Q_R)\), приводит к тому же выражению. Поток непрерывно переходит из одной ветви в другую при \(S_L=0\) и при \(S_R=0\).</p>
+
+<h2 id="sample">§19.4. Пример: задача Сода</h2>
+
+<p>Для данных (16.1) оценка скоростей (19.5), приведённая ниже, даёт \(S_L=-1{,}1832\), \(S_R=1{,}1519\).</p>
+
+<div class="step"><div class="h">Шаг 1. Среднее состояние</div>
+\[\mathbf Q_*=\frac{1{,}1519\,\mathbf Q_R+1{,}1832\,\mathbf Q_L-(\mathbf F_R-\mathbf F_L)}{2{,}3351}=(0{,}5684;\ 0{,}3854;\ 1{,}3901).\]</div>
+<div class="step"><div class="h">Шаг 2. Поток</div>
+\[\hat{\mathbf F}=\mathbf F_L-1{,}1832\,(\mathbf Q_*-\mathbf Q_L)=(0{,}5107;\ 0{,}5440;\ 1{,}3133).\]</div>
+
+<p>Отклонения от точного потока (16.2) составляют +29, −19 и +14 %. Поток массы завышен, так как среднее состояние включает и плотный газ слева от контактного разрыва, и разреженный справа.</p>
+
+<div class="remark"><strong>Замечание.</strong> Физический поток от среднего состояния здесь другой: поток массы \(\mathbf F(\mathbf Q_*)\) равен \((\rho u)_*=0{,}3854\), а не 0,5107. Схема с потоком \(\mathbf F(\mathbf Q_*)\) не согласована с балансом (16.3).</div>
+
+<div class="part">Часть II. Скорости крайних волн</div>
+
+<h2 id="speeds">§19.5. Три способа оценки</h2>
+
+<p><strong>1. Характеристические скорости данных</strong> (Дэвис, 1988):</p>
+
+<div class="eq">\[
+S_L=\min(u_L-a_L,\ u_R-a_R),\qquad S_R=\max(u_L+a_L,\ u_R+a_R).
+\tag{19.4}
+\]</div>
+
+<p><strong>2. Скорости с учётом средних Роу</strong> (Эйнфельдт, 1988). Средние \(\tilde u,\tilde a\) берутся из (17.8):</p>
+
+<div class="eq">\[
+S_L=\min(u_L-a_L,\ \tilde u-\tilde a),\qquad S_R=\max(u_R+a_R,\ \tilde u+\tilde a).
+\tag{19.5}
+\]</div>
+
+<p>Метод HLL с этими скоростями обозначают HLLE.</p>
+
+<p><strong>3. Оценка по давлению</strong> (Торо). По приближённому давлению \(p_*\), например (15.18), определяется тип волны, и для ударной волны используется точная скорость (15.21):</p>
+
+<div class="eq">\[
+S_L=u_L-a_Lq_L,\quad S_R=u_R+a_Rq_R,\qquad q_K=\begin{cases}1,&p_*\le p_K,\\ \sqrt{1+\dfrac{\gamma+1}{2\gamma}\Bigl(\dfrac{p_*}{p_K}-1\Bigr)},&p_*\gt p_K.\end{cases}
+\tag{19.6}
+\]</div>
+
+<div class="example"><strong>Первые две оценки не всегда охватывают все волны.</strong> Пусть справа находится плотный газ под высоким давлением: \((\rho,u,p)_L=(1;\,0;\,1)\), \((\rho,u,p)_R=(1000;\,0;\,100)\). В точном решении влево идёт ударная волна, \(p_*=2{,}35\), её скорость \(-1{,}737\). Обе оценки, (19.4) и (19.5), дают \(S_L=-1{,}183\), то есть скорость занижена по модулю на треть. Оценка (19.6) с точным \(p_*\) даёт правильное значение.</div>
+
+<p>Если скорость занижена, среднее состояние (19.2) перестаёт быть средним точного решения, и доказанные ниже свойства могут нарушиться. Завышенная скорость безопасна, но увеличивает вязкость.</p>
+
+<h2 id="rusanov">§19.6. Частный случай: симметричные скорости</h2>
+
+<p>Если принять \(-S_L=S_R=S\), поток (19.3) упрощается:</p>
+
+<div class="eq">\[
+\hat{\mathbf F}=\frac12(\mathbf F_L+\mathbf F_R)-\frac S2(\mathbf Q_R-\mathbf Q_L).
+\tag{19.7}
+\]</div>
+
+<p>При \(S=\max(|u_L|+a_L,\ |u_R|+a_R)\) это поток Русанова (1961), при \(S=\Delta x/\Delta t\) — поток Лакса — Фридрихса. Вязкость одинакова для всех волн и определяется самой быстрой из них.</p>
+
+<div class="part">Часть III. Свойства</div>
+
+<h2 id="positivity">§19.7. Положительность</h2>
+
+<div class="theorem"><strong>Теорема 1.</strong> Если \(S_L\) и \(S_R\) охватывают все волны точного решения и оно не содержит вакуума, то в состоянии \(\mathbf Q_*\) плотность и давление положительны.</div>
+
+<div class="proof"><strong>Доказательство.</strong> Рассмотрим множество \(G\) состояний с \(\rho\gt0\) и \(p\gt0\). Давление \(p=(\gamma-1)\bigl(\rho E-\tfrac{(\rho u)^2}{2\rho}\bigr)\) при \(\rho\gt0\) является вогнутой функцией консервативных переменных, поскольку дробь \((\rho u)^2/\rho\) выпукла. Поэтому множество \(G\) выпукло. Все значения точного решения принадлежат \(G\), а \(\mathbf Q_*\) есть их среднее. Среднее значение функции, принимающей значения в выпуклом множестве, принадлежит этому множеству.</div>
+
+<p>Именно этого свойства лишён метод Роу: в тесте Торо 2 он даёт плотность \(-0{,}715\) (§17.10). Для скоростей (19.5) положительность схемы доказана в работе Эйнфельдта и соавторов (1991).</p>
+
+<h2 id="shock">§19.8. Одиночная ударная волна</h2>
+
+<p>Пусть состояния связаны одной ударной волной, движущейся вправо со скоростью \(D\gt0\), и \(S_L\lt0\). По теореме 2 из §17 собственное значение \(\tilde u+\tilde a\) матрицы Роу равно \(D\), а характеристическая скорость перед волной меньше \(D\), поэтому в (19.5) \(S_R=D\). Подстановка \(\mathbf F_R-\mathbf F_L=D(\mathbf Q_R-\mathbf Q_L)\) в (19.2) даёт</p>
+\[\mathbf Q_*=\frac{D\mathbf Q_R-S_L\mathbf Q_L-D(\mathbf Q_R-\mathbf Q_L)}{D-S_L}=\mathbf Q_L,\qquad \hat{\mathbf F}=\mathbf F_L.\]
+<p>Поток совпадает с точным. Следовательно, с оценкой (19.5) ударные волны передаются так же хорошо, как в методе Роу.</p>
+
+<h2 id="disadvantage">§19.9. Размывание контактного разрыва</h2>
+
+<div class="theorem"><strong>Теорема 2.</strong> Пусть на контактном разрыве \(u_L=u_R=u\), \(p_L=p_R\), \(|u|\lt a\), и \(S_L=u-a\), \(S_R=u+a\). Тогда вязкий член потока HLL равен \(a\,(\mathbf Q_R-\mathbf Q_L)\), тогда как у потока Роу он равен \(|u|\,(\mathbf Q_R-\mathbf Q_L)\).</div>
+
+<div class="proof"><strong>Доказательство.</strong> На контактном разрыве \(\mathbf F_R-\mathbf F_L=u(\mathbf Q_R-\mathbf Q_L)\). По таблице §16.6
+\[\mathbf D=\frac{(S_R+S_L)\,u-2S_LS_R}{S_R-S_L}(\mathbf Q_R-\mathbf Q_L)=\frac{2u^2-2(u^2-a^2)}{2a}(\mathbf Q_R-\mathbf Q_L)=a(\mathbf Q_R-\mathbf Q_L).\]
+Для потока Роу \(\mathbf Q_R-\mathbf Q_L\) — собственный вектор с собственным значением \(u\).</div>
+
+<p>Скорость звука в доказательстве считается одинаковой с обеих сторон; при малом скачке плотности это верно приближённо. Коэффициент численной диффузии равен половине вязкого множителя, умноженной на \(\Delta x\): \(a\Delta x/2\) для HLL и \(|u|\Delta x/2\) для Роу (без учёта шага по времени). Чем медленнее движется контактный разрыв, тем больше разница. Неподвижный разрыв метод Роу сохраняет, а метод HLL размывает со скоростью звука.</p>
+
+<div class="example"><strong>Оценка ширины.</strong> Начальные данные: \(\rho_L=1{,}4\), \(\rho_R=1\), \(u=0\), \(p=1\). Средняя скорость звука \(a\approx1{,}09\). При \(N=100\) коэффициент диффузии \(d=a\Delta x/2\approx0{,}0055\), и за время \(t=2\) профиль размывается до ширины \(2{,}56\sqrt{2dt}\approx0{,}38\) (от 10 до 90 % перепада), то есть до 38 ячеек. В расчёте получено 38.</div>
+
+<div class="figure">
+<svg viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Контактный разрыв через 2 единицы времени: HLL и HLLC" style="max-width:900px;font-family:'Source Serif 4',Georgia,serif"><line x1="52.0" y1="254.5" x2="427.0" y2="254.5" stroke="#e3dacb" stroke-width="0.8"/><text x="45.0" y="259.0" font-size="13" text-anchor="end" fill="#6b5d4f">1</text><line x1="52.0" y1="209.5" x2="427.0" y2="209.5" stroke="#e3dacb" stroke-width="0.8"/><text x="45.0" y="214.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,1</text><line x1="52.0" y1="164.5" x2="427.0" y2="164.5" stroke="#e3dacb" stroke-width="0.8"/><text x="45.0" y="169.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,2</text><line x1="52.0" y1="119.5" x2="427.0" y2="119.5" stroke="#e3dacb" stroke-width="0.8"/><text x="45.0" y="124.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,3</text><line x1="52.0" y1="74.5" x2="427.0" y2="74.5" stroke="#e3dacb" stroke-width="0.8"/><text x="45.0" y="79.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,4</text><line x1="52.0" y1="277.0" x2="52.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="52.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0</text><line x1="127.0" y1="277.0" x2="127.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="127.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,2</text><line x1="202.0" y1="277.0" x2="202.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="202.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,4</text><line x1="277.0" y1="277.0" x2="277.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="277.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,6</text><line x1="352.0" y1="277.0" x2="352.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="352.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,8</text><line x1="427.0" y1="277.0" x2="427.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="427.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">1</text><line x1="52.0" y1="277.0" x2="427.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="52.0" y1="52.0" x2="52.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="427.0" y="311.0" font-size="15" text-anchor="end" fill="#2c2419"><tspan font-style="italic">x</tspan></text><text x="56.0" y="44.0" font-size="15" text-anchor="start" fill="#2c2419"><tspan font-style="italic">ρ</tspan></text><text x="252.0" y="44.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">u</tspan> = 0</text><path d="M52.0 74.5L239.5 74.5L239.5 254.5L427.0 254.5" fill="none" stroke="#2c2419" stroke-width="1.4" stroke-linejoin="round"/><path d="M53.9 74.6L57.6 74.6L61.4 74.6L65.1 74.6L68.9 74.6L72.6 74.7L76.4 74.7L80.1 74.8L83.9 74.8L87.6 74.9L91.4 75.0L95.1 75.1L98.9 75.3L102.6 75.5L106.4 75.7L110.1 75.9L113.9 76.2L117.6 76.6L121.4 77.0L125.1 77.5L128.9 78.1L132.6 78.8L136.4 79.5L140.1 80.4L143.9 81.4L147.6 82.6L151.4 83.9L155.1 85.3L158.9 86.9L162.6 88.7L166.4 90.7L170.1 92.9L173.9 95.2L177.6 97.8L181.4 100.6L185.1 103.6L188.9 106.8L192.6 110.3L196.4 113.9L200.1 117.7L203.9 121.7L207.6 125.9L211.4 130.3L215.1 134.7L218.9 139.3L222.6 144.0L226.4 148.8L230.1 153.7L233.9 158.5L237.6 163.4L241.4 168.3L245.1 173.1L248.9 177.9L252.6 182.6L256.4 187.3L260.1 191.8L263.9 196.1L267.6 200.4L271.4 204.5L275.1 208.4L278.9 212.1L282.6 215.7L286.4 219.0L290.1 222.2L293.9 225.2L297.6 228.0L301.4 230.6L305.1 233.0L308.9 235.3L312.6 237.3L316.4 239.2L320.1 241.0L323.9 242.5L327.6 244.0L331.4 245.2L335.1 246.4L338.9 247.5L342.6 248.4L346.4 249.2L350.1 249.9L353.9 250.6L357.6 251.1L361.4 251.6L365.1 252.1L368.9 252.4L372.6 252.8L376.4 253.0L380.1 253.3L383.9 253.5L387.6 253.7L391.4 253.8L395.1 253.9L398.9 254.0L402.6 254.1L406.4 254.2L410.1 254.2L413.9 254.3L417.6 254.3L421.4 254.3L425.1 254.3" fill="none" stroke="#b44a2d" stroke-width="2.2" stroke-linejoin="round"/><path d="M53.9 74.5L57.6 74.5L61.4 74.5L65.1 74.5L68.9 74.5L72.6 74.5L76.4 74.5L80.1 74.5L83.9 74.5L87.6 74.5L91.4 74.5L95.1 74.5L98.9 74.5L102.6 74.5L106.4 74.5L110.1 74.5L113.9 74.5L117.6 74.5L121.4 74.5L125.1 74.5L128.9 74.5L132.6 74.5L136.4 74.5L140.1 74.5L143.9 74.5L147.6 74.5L151.4 74.5L155.1 74.5L158.9 74.5L162.6 74.5L166.4 74.5L170.1 74.5L173.9 74.5L177.6 74.5L181.4 74.5L185.1 74.5L188.9 74.5L192.6 74.5L196.4 74.5L200.1 74.5L203.9 74.5L207.6 74.5L211.4 74.5L215.1 74.5L218.9 74.5L222.6 74.5L226.4 74.5L230.1 74.5L233.9 74.5L237.6 74.5L241.4 254.5L245.1 254.5L248.9 254.5L252.6 254.5L256.4 254.5L260.1 254.5L263.9 254.5L267.6 254.5L271.4 254.5L275.1 254.5L278.9 254.5L282.6 254.5L286.4 254.5L290.1 254.5L293.9 254.5L297.6 254.5L301.4 254.5L305.1 254.5L308.9 254.5L312.6 254.5L316.4 254.5L320.1 254.5L323.9 254.5L327.6 254.5L331.4 254.5L335.1 254.5L338.9 254.5L342.6 254.5L346.4 254.5L350.1 254.5L353.9 254.5L357.6 254.5L361.4 254.5L365.1 254.5L368.9 254.5L372.6 254.5L376.4 254.5L380.1 254.5L383.9 254.5L387.6 254.5L391.4 254.5L395.1 254.5L398.9 254.5L402.6 254.5L406.4 254.5L410.1 254.5L413.9 254.5L417.6 254.5L421.4 254.5L425.1 254.5" fill="none" stroke="#3a5ba0" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7,3"/><line x1="502.0" y1="254.5" x2="877.0" y2="254.5" stroke="#e3dacb" stroke-width="0.8"/><text x="495.0" y="259.0" font-size="13" text-anchor="end" fill="#6b5d4f">1</text><line x1="502.0" y1="209.5" x2="877.0" y2="209.5" stroke="#e3dacb" stroke-width="0.8"/><text x="495.0" y="214.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,1</text><line x1="502.0" y1="164.5" x2="877.0" y2="164.5" stroke="#e3dacb" stroke-width="0.8"/><text x="495.0" y="169.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,2</text><line x1="502.0" y1="119.5" x2="877.0" y2="119.5" stroke="#e3dacb" stroke-width="0.8"/><text x="495.0" y="124.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,3</text><line x1="502.0" y1="74.5" x2="877.0" y2="74.5" stroke="#e3dacb" stroke-width="0.8"/><text x="495.0" y="79.0" font-size="13" text-anchor="end" fill="#6b5d4f">1,4</text><line x1="502.0" y1="277.0" x2="502.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="502.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0</text><line x1="577.0" y1="277.0" x2="577.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="577.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,2</text><line x1="652.0" y1="277.0" x2="652.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="652.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,4</text><line x1="727.0" y1="277.0" x2="727.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="727.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,6</text><line x1="802.0" y1="277.0" x2="802.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="802.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">0,8</text><line x1="877.0" y1="277.0" x2="877.0" y2="281.0" stroke="#6b5d4f" stroke-width="1"/><text x="877.0" y="295.0" font-size="13" text-anchor="middle" fill="#6b5d4f">1</text><line x1="502.0" y1="277.0" x2="877.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="502.0" y1="52.0" x2="502.0" y2="277.0" stroke="#6b5d4f" stroke-width="1.2"/><text x="877.0" y="311.0" font-size="15" text-anchor="end" fill="#2c2419"><tspan font-style="italic">x</tspan></text><text x="506.0" y="44.0" font-size="15" text-anchor="start" fill="#2c2419"><tspan font-style="italic">ρ</tspan></text><text x="702.0" y="44.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">u</tspan> = 0,1</text><path d="M502.0 74.5L764.5 74.5L764.5 254.5L877.0 254.5" fill="none" stroke="#2c2419" stroke-width="1.4" stroke-linejoin="round"/><path d="M503.9 74.5L507.6 74.5L511.4 74.5L515.1 74.5L518.9 74.5L522.6 74.5L526.4 74.5L530.1 74.5L533.9 74.5L537.6 74.5L541.4 74.5L545.1 74.5L548.9 74.5L552.6 74.5L556.4 74.5L560.1 74.5L563.9 74.5L567.6 74.5L571.4 74.5L575.1 74.5L578.9 74.5L582.6 74.6L586.4 74.6L590.1 74.6L593.9 74.6L597.6 74.7L601.4 74.7L605.1 74.8L608.9 74.8L612.6 74.9L616.4 75.0L620.1 75.1L623.9 75.3L627.6 75.4L631.4 75.7L635.1 75.9L638.9 76.2L642.6 76.6L646.4 77.0L650.1 77.5L653.9 78.1L657.6 78.7L661.4 79.5L665.1 80.4L668.9 81.4L672.6 82.5L676.4 83.8L680.1 85.2L683.9 86.8L687.6 88.6L691.4 90.6L695.1 92.8L698.9 95.1L702.6 97.7L706.4 100.5L710.1 103.5L713.9 106.7L717.6 110.1L721.4 113.8L725.1 117.6L728.9 121.6L732.6 125.8L736.4 130.1L740.1 134.6L743.9 139.2L747.6 143.9L751.4 148.7L755.1 153.6L758.9 158.5L762.6 163.4L766.4 168.2L770.1 173.1L773.9 177.9L777.6 182.6L781.4 187.3L785.1 191.8L788.9 196.2L792.6 200.4L796.4 204.5L800.1 208.4L803.9 212.2L807.6 215.8L811.4 219.1L815.1 222.3L818.9 225.3L822.6 228.1L826.4 230.7L830.1 233.1L833.9 235.3L837.6 237.4L841.4 239.3L845.1 241.0L848.9 242.5L852.6 243.8L856.4 245.0L860.1 246.0L863.9 246.9L867.6 247.6L871.4 248.0L875.1 248.3" fill="none" stroke="#b44a2d" stroke-width="2.2" stroke-linejoin="round"/><path d="M503.9 74.5L507.6 74.5L511.4 74.5L515.1 74.5L518.9 74.5L522.6 74.5L526.4 74.5L530.1 74.5L533.9 74.5L537.6 74.5L541.4 74.5L545.1 74.5L548.9 74.5L552.6 74.5L556.4 74.5L560.1 74.5L563.9 74.5L567.6 74.5L571.4 74.5L575.1 74.5L578.9 74.5L582.6 74.5L586.4 74.5L590.1 74.5L593.9 74.5L597.6 74.5L601.4 74.5L605.1 74.5L608.9 74.5L612.6 74.5L616.4 74.5L620.1 74.5L623.9 74.5L627.6 74.5L631.4 74.5L635.1 74.5L638.9 74.5L642.6 74.5L646.4 74.5L650.1 74.5L653.9 74.5L657.6 74.5L661.4 74.5L665.1 74.5L668.9 74.5L672.6 74.5L676.4 74.5L680.1 74.5L683.9 74.5L687.6 74.5L691.4 74.5L695.1 74.5L698.9 74.5L702.6 74.5L706.4 74.5L710.1 74.5L713.9 74.5L717.6 74.6L721.4 74.8L725.1 75.2L728.9 76.1L732.6 77.8L736.4 80.7L740.1 85.3L743.9 92.1L747.6 101.2L751.4 112.8L755.1 126.6L758.9 142.2L762.6 158.6L766.4 175.1L770.1 190.9L773.9 205.1L777.6 217.4L781.4 227.6L785.1 235.6L788.9 241.7L792.6 246.1L796.4 249.1L800.1 251.2L803.9 252.5L807.6 253.4L811.4 253.9L815.1 254.2L818.9 254.3L822.6 254.4L826.4 254.5L830.1 254.5L833.9 254.5L837.6 254.5L841.4 254.5L845.1 254.5L848.9 254.5L852.6 254.5L856.4 254.5L860.1 254.5L863.9 254.5L867.6 254.5L871.4 254.5L875.1 254.5" fill="none" stroke="#3a5ba0" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7,3"/><line x1="200.0" y1="17.0" x2="226.0" y2="17.0" stroke="#2c2419" stroke-width="2.4"/><text x="232.0" y="22.0" font-size="14" text-anchor="start" fill="#2c2419">точное решение</text><line x1="390.0" y1="17.0" x2="416.0" y2="17.0" stroke="#b44a2d" stroke-width="2.4"/><text x="422.0" y="22.0" font-size="14" text-anchor="start" fill="#2c2419">HLL</text><line x1="580.0" y1="17.0" x2="606.0" y2="17.0" stroke="#3a5ba0" stroke-width="2.4" stroke-dasharray="7,3"/><text x="612.0" y="22.0" font-size="14" text-anchor="start" fill="#2c2419">HLLC</text></svg>
+<div class="caption">Рис. 2. Контактный разрыв, \(N=100\), \(t=2\). Слева разрыв неподвижен: HLL размывает его на 38 ячеек, HLLC сохраняет. Справа \(u=0{,}1\): 38 и 11 ячеек.</div>
 </div>
 
-<p>Этот недостаток послужил мотивацией для разработки модификации <strong>HLLC</strong> (§20), которая дополнительно учитывает контактный разрыв.</p>
+<h2 id="results">§19.10. Результаты расчётов</h2>
 
-<h2 id="interactive">Интерактив: метод HLL на тестах Торо</h2>
+<p>Условия расчёта те же, что в §17.12; скорости волн вычислены по (19.5).</p>
 
-<p>На Sod-тесте обратите внимание на контактный разрыв (\(x \approx 0.68\) при \(t=0.2\)) — у HLL он размазан заметно сильнее чем у HLLC (§20) или Рое (§17). Это прямое следствие двухволновой аппроксимации без учёта контактной волны.</p>
+<div class="tbl"><table class="cmp num">
+<tr><th>Решатель</th><th>Сод</th><th>Тест 1</th><th>Тест 2</th><th>Тест 3</th><th>Тест 4</th><th>Тест 5</th></tr>
+<tr><td>Точный</td><td>0,00934 (0,62)</td><td>0,00845 (0,53)</td><td>0,0146 (0,62)</td><td>0,156 (0,44)</td><td>0,559 (0,56)</td><td>0,0214 (0,93)</td></tr>
+<tr><td>Роу</td><td>0,00948 (0,62)</td><td>0,00841 (0,53)</td><td>отказ</td><td>0,156 (0,44)</td><td>0,559 (0,56)</td><td>0,0346 (0,94)</td></tr>
+<tr><td>HLL</td><td>0,0106 (0,63)</td><td>0,00843 (0,57)</td><td>0,0131 (0,62)</td><td>0,158 (0,44)</td><td>0,605 (0,55)</td><td>0,137 (0,44)</td></tr>
+</table></div>
+<p style="font-size:.88rem;color:var(--text2)">В скобках — средний порядок по пяти сеткам, \(N=50,\ldots,800\). «Отказ» означает, что плотность или давление стали отрицательными.</p>
+
+<ul>
+<li><strong>Тест 1.</strong> Погрешность та же, что у точного решателя: контактный разрыв движется быстро (\(u_*=1{,}36\)), и избыточная вязкость HLL невелика. Скачка разрежения нет.</li>
+<li><strong>Тест 2.</strong> Плотность и давление остаются положительными, погрешность меньше, чем у точного решателя.</li>
+<li><strong>Тест 5.</strong> Контактный разрыв неподвижен. При \(N=200\) он занимает 15 ячеек вместо 2, погрешность в 6 раз больше, чем у точного решателя, порядок понижен с 0,93 до 0,44.</li>
+</ul>
+
+<h2 id="interactive">§19.11. Интерактив: поток HLL на тестах Торо</h2>
+
+<p>Запустите задачу «Неподвижный контактный разрыв» без реконструкции, затем с реконструкцией второго порядка. Повторите тест 2, с которым не справляется метод Роу.</p>
 
 <div id="hll_container"></div>
 
 <script src="../js/gd-interactive.js"></script>
+<script src="../js/riemann-flux.js"></script>
 <script>
-function hllFlux(rL,uL,pL,rR,uR,pR,gamma,opts){
-  var gm1 = gamma-1;
-  var EL = pL/(gm1*rL) + 0.5*uL*uL;
-  var ER = pR/(gm1*rR) + 0.5*uR*uR;
-  var aL = Math.sqrt(gamma*pL/rL), aR = Math.sqrt(gamma*pR/rR);
-  var SL = Math.min(uL-aL, uR-aR);
-  var SR = Math.max(uL+aL, uR+aR);
-  var FL = [rL*uL, rL*uL*uL+pL, uL*(rL*EL+pL)];
-  var FR = [rR*uR, rR*uR*uR+pR, uR*(rR*ER+pR)];
-  if (SL >= 0) return FL;
-  if (SR <= 0) return FR;
-  // HLL star flux
-  var UL = [rL, rL*uL, rL*EL];
-  var UR = [rR, rR*uR, rR*ER];
-  var F = [0,0,0];
-  for (var k=0;k<3;k++){
-    F[k] = (SR*FL[k] - SL*FR[k] + SL*SR*(UR[k] - UL[k])) / (SR - SL);
-  }
-  return F;
-}
 window.addEventListener('load', function(){
-  setTimeout(function(){
-    GDI.buildInteractive(
-      document.getElementById('hll_container'),
-      { id:'hll', fluxFn: hllFlux, schemeLabel: 'HLL', withRecon: true }
-    );
-  }, 200);
+  GDI.buildInteractive(document.getElementById('hll_container'),
+    {id:'hll', fluxFn:RFLUX.hll, schemeLabel:'HLL', withRecon:true, startup:true,
+     extra:{label:'Скорости волн',options:[['E','Эйнфельдт (19.5)',true],['D','Дэвис (19.4)']]}});
+  document.getElementById('hll_recon').value='const';
 });
 </script>
+
+<h2 id="summary">§19.12. Итоги</h2>
+
+<ol>
+<li>Метод HLL заменяет все волны сектором с одним постоянным состоянием, которое находится из интегрального баланса.</li>
+<li>Для вычисления потока нужны только скорости двух крайних волн; они должны охватывать все волны точного решения.</li>
+<li>Плотность и давление остаются положительными, ударная волна передаётся точно при скоростях (19.5).</li>
+<li>Контактный разрыв размывается с коэффициентом \(a\Delta x/2\) даже тогда, когда он неподвижен. Этот недостаток устраняет метод HLLC (§20).</li>
+</ol>
+
+<div class="exercise"><strong>Упражнение 1.</strong> Выведите среднюю ветвь (19.3) из второй формулы (16.4).</div>
+<div class="exercise"><strong>Упражнение 2.</strong> Запишите поток HLL для уравнения Хопфа при \(S_L=\min(u_L,u_R)\), \(S_R=\max(u_L,u_R)\). Сравните с таблицей §18.2 для \(u_L=-1\), \(u_R=1\).</div>
+<div class="exercise"><strong>Упражнение 3.</strong> Вычислите \(\mathbf Q_*\) и поток HLL для задачи Сода, увеличив обе скорости из §19.4 по модулю вдвое. Как изменится погрешность потока массы?</div>
+
+<h3>Литература к §19</h3>
+<ol>
+<li>Harten A., Lax P.&nbsp;D., van Leer B. On upstream differencing and Godunov-type schemes for hyperbolic conservation laws // SIAM Review. 1983. V.&nbsp;25. P.&nbsp;35–61.</li>
+<li>Einfeldt B. On Godunov-type methods for gas dynamics // SIAM J. Numer. Anal. 1988. V.&nbsp;25. P.&nbsp;294–318.</li>
+<li>Einfeldt B., Munz C.&nbsp;D., Roe P.&nbsp;L., Sjögreen B. On Godunov-type methods near low densities // J. Comput. Phys. 1991. V.&nbsp;92. P.&nbsp;273–295.</li>
+<li>Davis S.&nbsp;F. Simplified second-order Godunov-type methods // SIAM J. Sci. Stat. Comput. 1988. V.&nbsp;9. P.&nbsp;445–473.</li>
+<li>Русанов В.&nbsp;В. Расчёт взаимодействия нестационарных ударных волн с препятствиями // ЖВМ и МФ. 1961. Т.&nbsp;1, №&nbsp;2. С.&nbsp;267–279.</li>
+<li>Toro E.&nbsp;F. Riemann Solvers and Numerical Methods for Fluid Dynamics. 2nd ed. Springer, 1999. Гл.&nbsp;10.</li>
+</ol>
 
 <div class="lecture-nav">
 <a href="s1-20.html" class="nav-prev">← §18. Метод Ошера</a>
 <a href="s1-22.html" class="nav-next">§20. Метод HLLC →</a>
 </div>
-</div></div>
+</div>
+</div>
 
 <div class="comments-wrap">
 <div id="comments-section" style="margin-top:2rem;padding-top:1.5rem;border-top:2px solid #d9cfc0">
@@ -186,6 +278,7 @@ window.addEventListener('load', function(){
 <div id="comment-login"><p style="font-size:.85rem;color:#9a8d7e">Войдите и дождитесь подтверждения профиля, чтобы оставлять комментарии.</p></div>
 </div>
 </div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>

@@ -112,8 +112,8 @@
               { href: "sem1/s1-15b.html", label: "§15б Предельная реконструкция" }
           ]},
           { title: "Решатели Римана", items: [
-              { href: "sem1/s1-18.html", label: "§16 Классификация" },
-              { href: "sem1/s1-19.html", label: "§17 Рое" },
+              { href: "sem1/s1-18.html", label: "§16 Прибл. решатели" },
+              { href: "sem1/s1-19.html", label: "§17 Роу" },
               { href: "sem1/s1-20.html", label: "§18 Ошер" },
               { href: "sem1/s1-21.html", label: "§19 HLL" },
               { href: "sem1/s1-22.html", label: "§20 HLLC" }

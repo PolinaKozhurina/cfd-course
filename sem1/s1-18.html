@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>§16. Приближённые решатели: классификация</title>
+<title>§16. Приближённые решатели задачи Римана</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/lecture.css">
 <script>
@@ -14,290 +14,215 @@ window.MathJax = {
 };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<style>
+.problem{background:var(--bg2);border-left:3px solid var(--accent);padding:.8rem 1.2rem;border-radius:0 6px 6px 0;margin:1rem 0}
+.example{background:var(--bg2);border-left:3px solid var(--accent3);padding:.8rem 1.2rem;border-radius:0 6px 6px 0;margin:1rem 0}
+.step{border:1px solid var(--border);border-radius:6px;padding:.7rem 1.1rem;margin:1rem 0}
+.step>.h{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:.3rem}
+.tbl{overflow-x:auto;margin:.6rem 0 1rem}
+table.cmp{border-collapse:collapse;width:100%;font-size:.92rem}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--border);padding:.35rem .7rem;text-align:left;vertical-align:top}
+table.cmp th{border-bottom:2px solid var(--border);font-weight:600}
+.figure svg{color:var(--text);width:100%;height:auto;max-width:100%}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.main-inner h3{margin-top:1.3rem}
+.part{font-family:'Playfair Display',serif;font-weight:900;font-size:1.15rem;color:var(--accent);margin:2.2rem 0 .3rem;padding-top:.8rem;border-top:2px solid var(--border)}
+@media (max-width:760px){.pair{grid-template-columns:1fr}}
+
+.figure{overflow-x:auto}
+.figure img.anim{max-width:100%;height:auto;border-radius:4px}
+html.dark .figure{background:#faf8f4}
+.main-inner p a,.main-inner li a{color:var(--accent)}
+.figure svg{display:block;margin:0 auto}
+table.num td:not(:first-child),table.num th:not(:first-child){text-align:right;white-space:nowrap}
+table.cmp td .MathJax{white-space:nowrap}
+</style>
 </head>
 <body>
 <script src="../js/nav.js"></script>
 
 <nav class="sidebar">
-  <h2>§16 Классификация</h2>
-  <div class="g">Содержание</div>
-  <a href="#role">Роль приближённых решателей</a>
-  <a href="#idea">Идея</a>
-  <a href="#classification">Классификация</a>
-  <a href="#requirements">Требования к потокам</a>
+  <h2>§16 Приближённые решатели</h2>
+  <div class="g">Часть I. Постановка задачи</div>
+  <a href="#role">§16.1. Зачем нужен приближённый решатель</a>
+  <a href="#sample">§16.2. Сквозной пример</a>
+  <a href="#requirements">§16.3. Требования к численному потоку</a>
+  <div class="g">Часть II. Общие соотношения</div>
+  <a href="#integral">§16.4. Интегральное условие согласованности</a>
+  <a href="#flux">§16.5. Поток по приближённому решению</a>
+  <div class="g">Часть III. Три способа построения потока</div>
+  <a href="#classification">§16.6. Что именно упрощается</a>
+  <a href="#linear">§16.7. Проверка на уравнении переноса</a>
+  <a href="#summary">§16.8. Итоги</a>
   <div class="sep"></div>
   <div class="g">Навигация</div>
   <a href="s1-15b.html">← §15б Предельная реконструкция</a>
-  <a href="s1-19.html">→ §17 Метод Рое</a>
+  <a href="s1-19.html">→ §17 Метод Роу</a>
 </nav>
 
 <div class="main">
 <div class="main-inner">
 <span class="lecture-tag tag-riemann">Задача Римана</span>
 <div class="lecture-num">§16 · Семестр 1</div>
-<h1>Приближённые решатели задачи Римана. Общая классификация</h1>
+<h1>Приближённые решатели задачи Римана</h1>
 
-<h2 id="role">Роль приближённых решателей</h2>
+<p>В методе Годунова (§15) поток через грань ячейки вычисляется по точному решению задачи Римана. Для этого на каждой грани решается нелинейное уравнение для давления, после чего из всего решения используются только значения в точке \(x=0\). Приближённый решатель находит поток непосредственно, по явным формулам. Параграфы §16–§20 посвящены четырём таким решателям: Роу, Ошера, HLL и HLLC.</p>
 
-<p>При численном решении гиперболических законов сохранения ключевым элементом консервативных разностных схем является вычисление численного потока через границу расчётной ячейки. В методах типа Годунова этот поток определяется на основе решения задачи Римана, возникающей на границе ячеек.</p>
+<p>В этом параграфе ставится общая задача, выводятся соотношения, которым должен удовлетворять приближённый поток, и указываются три способа его построения. Обозначения те же, что в §15: \(\mathbf Q=(\rho,\,\rho u,\,\rho E)\) — консервативные переменные, \(\mathbf F=(\rho u,\ \rho u^2+p,\ (\rho E+p)u)\) — поток, \(a=\sqrt{\gamma p/\rho}\) — скорость звука, \(H=E+p/\rho\) — полная энтальпия.</p>
 
-<p>Точный решатель задачи Римана обеспечивает наиболее корректное описание волновой структуры решения, однако его применение связано с высокой вычислительной стоимостью. Это обстоятельство привело к разработке приближённых решателей задачи Римана, которые воспроизводят основные свойства точного решения, но обладают существенно более простой алгоритмической структурой.</p>
+<div class="part">Часть I. Постановка задачи</div>
 
-<h2 id="idea">Идея приближённого решателя</h2>
+<h2 id="role">§16.1. Зачем нужен приближённый решатель</h2>
 
-<p>Приближённый решатель задачи Римана задаёт отображение</p>
+<p>Консервативная схема (15.4) содержит потоки на гранях. Поток Годунова равен \(\mathbf F\bigl(\mathbf Q^R(0)\bigr)\), где \(\mathbf Q^R(x/t)\) — точное решение задачи Римана с данными \(\mathbf Q_L\), \(\mathbf Q_R\). Его вычисление требует итераций метода Ньютона и возведения в дробные степени.</p>
+
+<div class="problem"><strong>Дано:</strong> состояния \(\mathbf Q_L\) и \(\mathbf Q_R\) слева и справа от грани.<br>
+<strong>Найти:</strong> явную функцию \(\hat{\mathbf F}(\mathbf Q_L,\mathbf Q_R)\), которая заменяет поток \(\mathbf F\bigl(\mathbf Q^R(0)\bigr)\) и сохраняет устойчивость и точность схемы Годунова.</div>
+
+<p>Возможность такой замены объясняется двумя обстоятельствами. Во-первых, решение в ячейке всё равно осредняется, и подробности волновой картины теряются. Во-вторых, после первых шагов соседние ячейки отличаются мало, за исключением разрывов, и даже грубая модель волн даёт поток, близкий к точному. Выигрыш во времени измерен в <a href="s1-22.html#cost">§20.10</a>: поток HLLC вычисляется в 5–8 раз быстрее точного.</p>
+
+<h2 id="sample">§16.2. Сквозной пример</h2>
+
+<p>Каждый из решателей будет применён к одним и тем же данным — задаче Сода при \(\gamma=1{,}4\):</p>
 
 <div class="eq">\[
-(\mathbf{u}_L, \mathbf{u}_R) \longrightarrow \mathbf{F}(\mathbf{u}_L, \mathbf{u}_R),
+(\rho,u,p)_L=(1;\,0;\,1),\qquad(\rho,u,p)_R=(0{,}125;\,0;\,0{,}1).
+\tag{16.1}
 \]</div>
 
-<p>где \(\mathbf{u}_L\) и \(\mathbf{u}_R\) — состояния слева и справа от границы ячейки, а \(\mathbf{F}\) — численный поток. В отличие от точного решателя, приближённый решатель не строит полное автомодельное решение, а аппроксимирует интегральный эффект волнового взаимодействия на перенос консервативных величин.</p>
+<p>Точное решение получено в §15: \(p_*=0{,}3031\), \(u_*=0{,}9275\), грань лежит между волной разрежения и контактным разрывом, плотность на ней равна \(0{,}4263\). Точный поток</p>
 
-<h2 id="classification">Классификация приближённых решателей</h2>
+<div class="eq">\[
+\mathbf F\bigl(\mathbf Q^R(0)\bigr)=(0{,}3954;\ 0{,}6698;\ 1{,}1540).
+\tag{16.2}
+\]</div>
 
-<!-- SVG: Classification diagram -->
+<p>Эти числа служат эталоном для §17–§20.</p>
+
+<h2 id="requirements">§16.3. Требования к численному потоку</h2>
+
+<ol>
+<li><strong>Согласованность:</strong> \(\hat{\mathbf F}(\mathbf Q,\mathbf Q)=\mathbf F(\mathbf Q)\). Без этого свойства схема не аппроксимирует исходное уравнение.</li>
+<li><strong>Консервативность.</strong> Поток на грани один и тот же для обеих соседних ячеек. В схеме вида (15.4) это выполнено автоматически; поэтому скорость ударной волны передаётся правильно.</li>
+<li><strong>Энтропийное условие.</strong> Схема не должна сходиться к решению со скачком разрежения. Консервативность этого не гарантирует: пример приведён в §17.9.</li>
+<li><strong>Передача контактного разрыва.</strong> Неподвижный разрыв плотности при одинаковых скорости и давлении должен сохраняться. От этого свойства зависит точность расчёта контактных разрывов и пограничных слоёв.</li>
+<li><strong>Положительность.</strong> Плотность и давление остаются положительными, в том числе при сильном разрежении.</li>
+</ol>
+
+<p>Первые два требования выполняются для всех рассматриваемых потоков. По трём остальным решатели различаются, и именно эти различия определяют выбор.</p>
+
+<div class="part">Часть II. Общие соотношения</div>
+
+<h2 id="integral">§16.4. Интегральное условие согласованности</h2>
+
+<p>Пусть \(S_L\) и \(S_R\) — скорости крайних волн, \(T\) — выбранный момент времени. Интегральный закон (15.2) применяется к прямоугольнику \([x_L,x_R]\times[0,T]\), содержащему все волны: \(x_L\le TS_L\), \(x_R\ge TS_R\).</p>
+
 <div class="figure">
-<svg viewBox="0 0 560 200" xmlns="http://www.w3.org/2000/svg" style="max-width:520px">
-  <rect x="150" y="5" width="260" height="35" rx="6" fill="#2b2520" stroke="none"/>
-  <text x="280" y="28" font-family="Playfair Display,serif" font-size="12" fill="#fff" text-anchor="middle" font-weight="700">Приближённые решатели</text>
-  <!-- Branches -->
-  <line x1="150" y1="40" x2="90" y2="65" stroke="#d9cfc0" stroke-width="1.5"/>
-  <line x1="280" y1="40" x2="280" y2="65" stroke="#d9cfc0" stroke-width="1.5"/>
-  <line x1="410" y1="40" x2="470" y2="65" stroke="#d9cfc0" stroke-width="1.5"/>
-  <!-- Box 1: Linearized -->
-  <rect x="5" y="68" width="170" height="55" rx="6" fill="#fdf6ee" stroke="#b44a2d" stroke-width="1.5"/>
-  <text x="90" y="86" font-family="Source Serif 4,serif" font-size="10" fill="#b44a2d" text-anchor="middle" font-weight="600">Линеаризованные</text>
-  <text x="90" y="100" font-family="JetBrains Mono,monospace" font-size="8" fill="#6b5d4f" text-anchor="middle">Ã(u_L,u_R) = const</text>
-  <text x="90" y="114" font-family="Source Serif 4,serif" font-size="9" fill="#9a8d7e" text-anchor="middle" font-style="italic">→ §17 Метод Рое</text>
-  <!-- Box 2: Path integration -->
-  <rect x="195" y="68" width="170" height="55" rx="6" fill="#e8f4f0" stroke="#1a6b5a" stroke-width="1.5"/>
-  <text x="280" y="86" font-family="Source Serif 4,serif" font-size="10" fill="#1a6b5a" text-anchor="middle" font-weight="600">Вдоль пути</text>
-  <text x="280" y="100" font-family="JetBrains Mono,monospace" font-size="8" fill="#6b5d4f" text-anchor="middle">∫A(φ(s))dφ/ds ds</text>
-  <text x="280" y="114" font-family="Source Serif 4,serif" font-size="9" fill="#9a8d7e" text-anchor="middle" font-style="italic">→ §18 Метод Ошера</text>
-  <!-- Box 3: Multi-wave -->
-  <rect x="385" y="68" width="170" height="55" rx="6" fill="#e6f1fb" stroke="#3a5ba0" stroke-width="1.5"/>
-  <text x="470" y="86" font-family="Source Serif 4,serif" font-size="10" fill="#3a5ba0" text-anchor="middle" font-weight="600">Многоволновые</text>
-  <text x="470" y="100" font-family="JetBrains Mono,monospace" font-size="8" fill="#6b5d4f" text-anchor="middle">S_L, S_R, [S_*]</text>
-  <text x="470" y="114" font-family="Source Serif 4,serif" font-size="9" fill="#9a8d7e" text-anchor="middle" font-style="italic">→ §19 HLL, §20 HLLC</text>
-  <!-- Properties row -->
-  <text x="90" y="145" font-family="JetBrains Mono,monospace" font-size="7.5" fill="#b44a2d" text-anchor="middle">малая диффузия</text>
-  <text x="90" y="156" font-family="JetBrains Mono,monospace" font-size="7.5" fill="#b44a2d" text-anchor="middle">нужна энтр. коррекция</text>
-  <text x="280" y="145" font-family="JetBrains Mono,monospace" font-size="7.5" fill="#1a6b5a" text-anchor="middle">энтр. корректен</text>
-  <text x="280" y="156" font-family="JetBrains Mono,monospace" font-size="7.5" fill="#1a6b5a" text-anchor="middle">нелинейный</text>
-  <text x="470" y="145" font-family="JetBrains Mono,monospace" font-size="7.5" fill="#3a5ba0" text-anchor="middle">простой, устойчивый</text>
-  <text x="470" y="156" font-family="JetBrains Mono,monospace" font-size="7.5" fill="#3a5ba0" text-anchor="middle">HLL: сглаживает контакт</text>
-</svg>
-<div class="caption">Классификация приближённых решателей задачи Римана по принципу аппроксимации волновой структуры.</div>
+<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Контрольный объём, содержащий все волны задачи Римана" style="max-width:640px;font-family:'Source Serif 4',Georgia,serif"><path d="M320.0 240.0L130.0 60.0L520.0 60.0Z" fill="#1a6b5a" fill-opacity="0.12"/><line x1="40.0" y1="240.0" x2="615.0" y2="240.0" stroke="#6b5d4f" stroke-width="1.3"/><path d="M615.0 240.0L606.0 243.6L606.0 236.4Z" fill="#6b5d4f"/><line x1="320.0" y1="240.0" x2="320.0" y2="24.0" stroke="#6b5d4f" stroke-width="1.3"/><path d="M320.0 24.0L323.6 33.0L316.4 33.0Z" fill="#6b5d4f"/><text x="622.0" y="245.0" font-size="15" text-anchor="start" fill="#2c2419"><tspan font-style="italic">x</tspan></text><text x="332.0" y="30.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">t</tspan></text><path d="M70.0 240.0L70.0 60.0L575.0 60.0L575.0 240.0" fill="none" stroke="#b44a2d" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6,4"/><line x1="320.0" y1="240.0" x2="130.0" y2="60.0" stroke="#3a5ba0" stroke-width="2.4"/><line x1="320.0" y1="240.0" x2="520.0" y2="60.0" stroke="#3a5ba0" stroke-width="2.4"/><line x1="320.0" y1="240.0" x2="170.0" y2="60.0" stroke="#3a5ba0" stroke-width="1"/><line x1="320.0" y1="240.0" x2="205.0" y2="60.0" stroke="#3a5ba0" stroke-width="1"/><line x1="320.0" y1="240.0" x2="395.0" y2="60.0" stroke="#1a6b5a" stroke-width="1.6" stroke-dasharray="6,4"/><text x="130.0" y="50.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">TS<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="520.0" y="50.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">TS<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="70.0" y="262.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">x<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="575.0" y="262.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">x<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="320.0" y="262.0" font-size="15" text-anchor="middle" fill="#2c2419">0</text><text x="62.0" y="65.0" font-size="15" text-anchor="end" fill="#2c2419"><tspan font-style="italic">T</tspan></text><text x="130.0" y="180.0" font-size="15" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="510.0" y="180.0" font-size="15" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="352.0" y="92.0" font-size="14" text-anchor="middle" fill="#1a6b5a">волны</text><text x="30.0" y="155.0" font-size="15" text-anchor="start" fill="#b44a2d"><tspan font-style="italic">F<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="588.0" y="155.0" font-size="15" text-anchor="start" fill="#b44a2d"><tspan font-style="italic">F<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text></svg>
+<div class="caption">Рис. 1. Контрольный объём (красный пунктир). На боковых сторонах состояния не возмущены, и потоки равны \(\mathbf F_L\) и \(\mathbf F_R\).</div>
 </div>
 
-<p><strong>Линеаризованные решатели.</strong> Исходная нелинейная система заменяется линеаризованной системой с постоянной матрицей коэффициентов. К этому классу относится метод Рое. Линеаризованные решатели обладают малой численной диффузией, но могут требовать дополнительной энтропийной коррекции.</p>
+<p>В начальный момент в объёме содержится \(x_R\mathbf Q_R-x_L\mathbf Q_L\), через боковые стороны за время \(T\) поступает \(T(\mathbf F_L-\mathbf F_R)\), где \(\mathbf F_K=\mathbf F(\mathbf Q_K)\). Следовательно,</p>
+\[\int_{x_L}^{x_R}\mathbf Q(x,T)\,dx=x_R\mathbf Q_R-x_L\mathbf Q_L+T(\mathbf F_L-\mathbf F_R).\]
+<p>Вне сектора волн решение равно \(\mathbf Q_L\) или \(\mathbf Q_R\). Вычитая вклад этих участков, \((TS_L-x_L)\mathbf Q_L\) и \((x_R-TS_R)\mathbf Q_R\), получаем соотношение, не зависящее от \(x_L\) и \(x_R\):</p>
 
-<p><strong>Решатели, основанные на интегрировании вдоль пути.</strong> Численный поток строится на основе интегрирования матрицы Якоби вдоль пути в пространстве состояний. Такой подход обеспечивает энтропийную корректность по построению. Типичный представитель — метод Ошера.</p>
+<div class="eq">\[
+\frac1T\int_{TS_L}^{TS_R}\mathbf Q(x,T)\,dx=S_R\mathbf Q_R-S_L\mathbf Q_L+\mathbf F_L-\mathbf F_R.
+\tag{16.3}
+\]</div>
 
-<p><strong>Многоволновые приближённые решатели.</strong> Точная волновая структура заменяется конечным числом волн с заданными скоростями. Метод HLL использует двухволновую аппроксимацию, метод HLLC дополнительно учитывает контактный разрыв.</p>
+<div class="definition"><strong>Определение.</strong> Приближённое решение \(\hat{\mathbf Q}(x/t)\) задачи Римана называется <strong>согласованным с интегральной формой закона сохранения</strong>, если для него выполнено равенство (16.3).</div>
 
-<h2 id="requirements">Основные требования к численным потокам</h2>
+<p>Смысл условия: волны можно заменить более простыми, но полное количество массы, импульса и энергии между ними должно остаться точным. Оно известно заранее, без решения задачи Римана, поскольку правая часть (16.3) содержит только данные и скорости крайних волн.</p>
 
-<p><strong>Консервативность.</strong> Численный поток должен входить в разностную схему в виде разности потоков через границы ячейки, обеспечивая дискретный баланс.</p>
+<h2 id="flux">§16.5. Поток по приближённому решению</h2>
 
-<p><strong>Согласованность.</strong> При совпадении левого и правого состояний численный поток должен совпадать с физическим: \(\mathbf{F}(\mathbf{u}, \mathbf{u}) = \mathbf{f}(\mathbf{u})\).</p>
+<p>Чтобы найти поток через линию \(x=0\), тот же баланс записывается отдельно для левой части сектора, \([TS_L,0]\), и для правой, \([0,TS_R]\):</p>
 
-<p><strong>Устойчивость.</strong> Численный поток должен обеспечивать устойчивость разностной схемы при выполнении условия Куранта.</p>
+<div class="eq">\[
+\begin{aligned}
+\hat{\mathbf F}&=\mathbf F_L-S_L\mathbf Q_L-\frac1T\int_{TS_L}^{0}\hat{\mathbf Q}\,dx,\\
+\hat{\mathbf F}&=\mathbf F_R-S_R\mathbf Q_R+\frac1T\int_{0}^{TS_R}\hat{\mathbf Q}\,dx.
+\end{aligned}
+\tag{16.4}
+\]</div>
 
-<p><strong>Энтропийная корректность.</strong> Численное решение должно удовлетворять дискретному аналогу энтропийного неравенства, что исключает нефизические разрывы.</p>
+<div class="theorem"><strong>Утверждение.</strong> Две формулы (16.4) дают один и тот же поток тогда и только тогда, когда приближённое решение удовлетворяет условию (16.3).</div>
 
-<h2 id="interactive">Интерактив: сравнение 4 решателей на Sod-тесте</h2>
+<div class="proof">Разность правых частей равна
+\[\mathbf F_L-\mathbf F_R-S_L\mathbf Q_L+S_R\mathbf Q_R-\frac1T\int_{TS_L}^{TS_R}\hat{\mathbf Q}\,dx.\]
+Она обращается в нуль в точности при условии (16.3).</div>
 
-<p>Ниже — одновременный запуск всех четырёх решателей (точный из §15, HLL из §19, HLLC из §20, Рое из §17 с энтропийной коррекцией) на тесте Sod. Видно ключевое отличие:</p>
-<ul>
-<li><strong>Точный Годунов и Рое</strong> — резкий контактный разрыв (диссипация ~\(N^{-1/2}\)).</li>
-<li><strong>HLLC</strong> — практически неотличим от Рое на контакте.</li>
-<li><strong>HLL</strong> — заметно размазанный контакт (диссипация ~\(N^{-1/3}\)).</li>
-</ul>
+<p>Таким образом, условие (16.3) обеспечивает консервативность: ячейка слева теряет ровно столько, сколько получает ячейка справа.</p>
 
-<div id="cmp18" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0">
-<div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:.6rem;align-items:end">
-  <div style="display:flex;flex-direction:column;gap:3px">
-    <label style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text2)">Тест</label>
-    <select id="cmp18_test" style="background:#fff;border:1px solid var(--border);border-radius:4px;padding:5px 8px;font-family:'JetBrains Mono',monospace;font-size:.82rem">
-      <option value="sod">Sod</option>
-      <option value="trans">Трансзвук</option>
-      <option value="blast">Бласт</option>
-    </select>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:3px">
-    <label style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text2)">N</label>
-    <input type="number" id="cmp18_N" value="150" min="50" max="400" style="width:80px;background:#fff;border:1px solid var(--border);border-radius:4px;padding:5px 8px;font-family:'JetBrains Mono',monospace;font-size:.82rem">
-  </div>
-  <button id="cmp18_run" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-family:'Source Serif 4',serif;font-size:.85rem;font-weight:600;cursor:pointer">▶ Запустить сравнение</button>
-</div>
-<div id="cmp18_status" style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text2);margin-bottom:.4rem">Готов</div>
-<div style="display:flex;gap:1.2rem;justify-content:center;margin:.4rem 0;font-size:.76rem;color:var(--text2);font-family:'JetBrains Mono',monospace;flex-wrap:wrap">
-  <span><span style="color:#6b5d4f">- -</span> точное</span>
-  <span><span style="color:#b44a2d">—</span> Годунов (точный)</span>
-  <span><span style="color:#3a5ba0">—</span> Рое</span>
-  <span><span style="color:#1a6b5a">—</span> HLLC</span>
-  <span><span style="color:#a0520d">—</span> HLL</span>
-</div>
-<canvas id="cmp18_plot" width="900" height="360" style="width:100%;height:auto;background:#fff;border-radius:6px;border:1px solid var(--border)"></canvas>
+<div class="remark"><strong>Замечание.</strong> Подставлять приближённое решение в физический поток, то есть полагать \(\hat{\mathbf F}=\mathbf F(\hat{\mathbf Q}(0))\), в общем случае неверно. Для точного решения это равносильно (16.4), для приближённого — нет. Числовой пример приведён в §19.4.</div>
+
+<div class="part">Часть III. Три способа построения потока</div>
+
+<h2 id="classification">§16.6. Что именно упрощается</h2>
+
+<div class="figure">
+<svg viewBox="0 0 920 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Волновые модели: точное решение, Роу, HLL, HLLC" style="max-width:920px;font-family:'Source Serif 4',Georgia,serif"><text x="115.0" y="24.0" font-size="16" text-anchor="middle" fill="#2c2419" font-weight="700">Точное решение</text><line x1="15.0" y1="210.0" x2="215.0" y2="210.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="115.0" y1="210.0" x2="115.0" y2="44.0" stroke="#cbbfae" stroke-width="1" stroke-dasharray="3,4"/><text x="219.0" y="226.0" font-size="13" text-anchor="end" fill="#6b5d4f"><tspan font-style="italic">x</tspan></text><text x="345.0" y="24.0" font-size="16" text-anchor="middle" fill="#2c2419" font-weight="700">Роу</text><line x1="245.0" y1="210.0" x2="445.0" y2="210.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="345.0" y1="210.0" x2="345.0" y2="44.0" stroke="#cbbfae" stroke-width="1" stroke-dasharray="3,4"/><text x="449.0" y="226.0" font-size="13" text-anchor="end" fill="#6b5d4f"><tspan font-style="italic">x</tspan></text><text x="575.0" y="24.0" font-size="16" text-anchor="middle" fill="#2c2419" font-weight="700">HLL</text><line x1="475.0" y1="210.0" x2="675.0" y2="210.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="575.0" y1="210.0" x2="575.0" y2="44.0" stroke="#cbbfae" stroke-width="1" stroke-dasharray="3,4"/><text x="679.0" y="226.0" font-size="13" text-anchor="end" fill="#6b5d4f"><tspan font-style="italic">x</tspan></text><text x="805.0" y="24.0" font-size="16" text-anchor="middle" fill="#2c2419" font-weight="700">HLLC</text><line x1="705.0" y1="210.0" x2="905.0" y2="210.0" stroke="#6b5d4f" stroke-width="1.2"/><line x1="805.0" y1="210.0" x2="805.0" y2="44.0" stroke="#cbbfae" stroke-width="1" stroke-dasharray="3,4"/><text x="909.0" y="226.0" font-size="13" text-anchor="end" fill="#6b5d4f"><tspan font-style="italic">x</tspan></text><line x1="115.0" y1="210.0" x2="33.0" y2="50.0" stroke="#3a5ba0" stroke-width="1.3"/><line x1="115.0" y1="210.0" x2="49.0" y2="50.0" stroke="#3a5ba0" stroke-width="1.3"/><line x1="115.0" y1="210.0" x2="65.0" y2="50.0" stroke="#3a5ba0" stroke-width="1.3"/><line x1="115.0" y1="210.0" x2="81.0" y2="50.0" stroke="#3a5ba0" stroke-width="1.3"/><line x1="115.0" y1="210.0" x2="145.0" y2="50.0" stroke="#1a6b5a" stroke-width="2" stroke-dasharray="6,4"/><line x1="115.0" y1="210.0" x2="193.0" y2="50.0" stroke="#b44a2d" stroke-width="3"/><text x="115.0" y="248.0" font-size="14" text-anchor="middle" fill="#6b5d4f">веер, контакт, ударная волна</text><line x1="345.0" y1="210.0" x2="281.0" y2="50.0" stroke="#3a5ba0" stroke-width="2.4"/><line x1="345.0" y1="210.0" x2="367.0" y2="50.0" stroke="#1a6b5a" stroke-width="2.4" stroke-dasharray="6,4"/><line x1="345.0" y1="210.0" x2="421.0" y2="50.0" stroke="#b44a2d" stroke-width="2.4"/><text x="270.0" y="108.0" font-size="14" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">ũ − ã</tspan></text><text x="375.0" y="78.0" font-size="14" text-anchor="start" fill="#2c2419"><tspan font-style="italic">ũ</tspan></text><text x="431.0" y="108.0" font-size="14" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">ũ + ã</tspan></text><text x="345.0" y="248.0" font-size="14" text-anchor="middle" fill="#6b5d4f">три скачка линейной задачи</text><path d="M575.0 210.0L495.0 50.0L659.0 50.0Z" fill="#1a6b5a" fill-opacity="0.13"/><line x1="575.0" y1="210.0" x2="495.0" y2="50.0" stroke="#3a5ba0" stroke-width="2.4"/><line x1="575.0" y1="210.0" x2="659.0" y2="50.0" stroke="#b44a2d" stroke-width="2.4"/><text x="499.0" y="112.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">S<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="653.0" y="112.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">S<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="577.0" y="92.0" font-size="15" text-anchor="middle" fill="#2c2419" font-weight="700"><tspan font-style="italic">Q<tspan dy="4.5" font-size="11.1">*</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="575.0" y="248.0" font-size="14" text-anchor="middle" fill="#6b5d4f">одно среднее состояние</text><path d="M805.0 210.0L725.0 50.0L889.0 50.0Z" fill="#1a6b5a" fill-opacity="0.13"/><line x1="805.0" y1="210.0" x2="725.0" y2="50.0" stroke="#3a5ba0" stroke-width="2.4"/><line x1="805.0" y1="210.0" x2="889.0" y2="50.0" stroke="#b44a2d" stroke-width="2.4"/><text x="729.0" y="112.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">S<tspan dy="4.5" font-size="11.1">L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="883.0" y="112.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">S<tspan dy="4.5" font-size="11.1">R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><line x1="805.0" y1="210.0" x2="829.0" y2="50.0" stroke="#1a6b5a" stroke-width="2.2" stroke-dasharray="6,4"/><text x="831.0" y="42.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">S<tspan dy="4.5" font-size="11.1">*</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="781.0" y="86.0" font-size="15" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">Q<tspan dy="4.5" font-size="11.1">*L</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="849.0" y="86.0" font-size="14" text-anchor="middle" fill="#2c2419"><tspan font-style="italic">Q<tspan dy="4.5" font-size="10.4">*R</tspan><tspan dy="-4.5">&#8203;</tspan></tspan></text><text x="805.0" y="248.0" font-size="14" text-anchor="middle" fill="#6b5d4f">два средних состояния</text></svg>
+<div class="caption">Рис. 2. Волны точного решения задачи Сода и их модели в методах Роу, HLL и HLLC.</div>
 </div>
 
-<script src="../js/gd-interactive.js"></script>
-<script>
-(function(){
-function godunovExact(rL,uL,pL,rR,uR,pR,gamma){
-  var s=GDI.exactRiemann(rL,uL,pL,rR,uR,pR,gamma,0);
-  var gm1=gamma-1; var E=s.p/gm1+0.5*s.rho*s.u*s.u;
-  return [s.rho*s.u, s.rho*s.u*s.u+s.p, s.u*(E+s.p)];
-}
-function hll(rL,uL,pL,rR,uR,pR,gamma){
-  var gm1=gamma-1; var EL=pL/(gm1*rL)+.5*uL*uL, ER=pR/(gm1*rR)+.5*uR*uR;
-  var aL=Math.sqrt(gamma*pL/rL), aR=Math.sqrt(gamma*pR/rR);
-  var SL=Math.min(uL-aL,uR-aR), SR=Math.max(uL+aL,uR+aR);
-  var FL=[rL*uL,rL*uL*uL+pL,uL*(rL*EL+pL)];
-  var FR=[rR*uR,rR*uR*uR+pR,uR*(rR*ER+pR)];
-  if (SL>=0) return FL; if (SR<=0) return FR;
-  var UL=[rL,rL*uL,rL*EL], UR=[rR,rR*uR,rR*ER];
-  var F=[0,0,0];
-  for (var k=0;k<3;k++) F[k]=(SR*FL[k]-SL*FR[k]+SL*SR*(UR[k]-UL[k]))/(SR-SL);
-  return F;
-}
-function hllc(rL,uL,pL,rR,uR,pR,gamma){
-  var gm1=gamma-1; var EL=pL/(gm1*rL)+.5*uL*uL, ER=pR/(gm1*rR)+.5*uR*uR;
-  var aL=Math.sqrt(gamma*pL/rL), aR=Math.sqrt(gamma*pR/rR);
-  var SL=Math.min(uL-aL,uR-aR), SR=Math.max(uL+aL,uR+aR);
-  var SS=(pR-pL+rL*uL*(SL-uL)-rR*uR*(SR-uR))/(rL*(SL-uL)-rR*(SR-uR));
-  var FL=[rL*uL,rL*uL*uL+pL,uL*(rL*EL+pL)];
-  var FR=[rR*uR,rR*uR*uR+pR,uR*(rR*ER+pR)];
-  if (SL>=0) return FL; if (SR<=0) return FR;
-  var UL=[rL,rL*uL,rL*EL], UR=[rR,rR*uR,rR*ER];
-  function st(r,u,E,p,S){var c=r*(S-u)/(S-SS); return [c,c*SS,c*(E+(SS-u)*(SS+p/(r*(S-u))))];}
-  if (SS>=0){var USL=st(rL,uL,EL,pL,SL); return FL.map(function(f,k){return f+SL*(USL[k]-UL[k]);});}
-  var USR=st(rR,uR,ER,pR,SR); return FR.map(function(f,k){return f+SR*(USR[k]-UR[k]);});
-}
-function roe(rL,uL,pL,rR,uR,pR,gamma){
-  var gm1=gamma-1;
-  var EL=pL/(gm1*rL)+.5*uL*uL, ER=pR/(gm1*rR)+.5*uR*uR;
-  var HL=EL+pL/rL, HR=ER+pR/rR;
-  var sqL=Math.sqrt(rL), sqR=Math.sqrt(rR), sq=sqL+sqR;
-  var uT=(sqL*uL+sqR*uR)/sq, HT=(sqL*HL+sqR*HR)/sq;
-  var aT2=gm1*(HT-0.5*uT*uT); if (aT2<1e-12) aT2=1e-12;
-  var aT=Math.sqrt(aT2);
-  var dr=rR-rL, du=uR-uL, dp=pR-pL;
-  var a2=dr-dp/aT2, a1=(dp-sqL*sqR*aT*du)/(2*aT2), a3=(dp+sqL*sqR*aT*du)/(2*aT2);
-  var lam1=uT-aT, lam2=uT, lam3=uT+aT;
-  var delta=0.1*(Math.abs(uT)+aT);
-  function fix(l){if (Math.abs(l)<delta && delta>1e-14) return (l*l+delta*delta)/(2*delta); return Math.abs(l);}
-  var L1=fix(lam1), L2=fix(lam2), L3=fix(lam3);
-  var r1=[1,uT-aT,HT-uT*aT], r2=[1,uT,0.5*uT*uT], r3=[1,uT+aT,HT+uT*aT];
-  var FL=[rL*uL,rL*uL*uL+pL,uL*(rL*EL+pL)], FR=[rR*uR,rR*uR*uR+pR,uR*(rR*ER+pR)];
-  var F=[0,0,0];
-  for (var k=0;k<3;k++) F[k]=0.5*(FL[k]+FR[k])-0.5*(L1*a1*r1[k]+L2*a2*r2[k]+L3*a3*r3[k]);
-  return F;
-}
+<ol>
+<li><strong>Линеаризация уравнений (Роу, §17).</strong> Нелинейная система заменяется линейной с постоянной матрицей \(\tilde{\mathbf A}(\mathbf Q_L,\mathbf Q_R)\). Линейная задача Римана решается точно: её решение состоит из трёх скачков.</li>
+<li><strong>Интегрирование по пути (Ошер, §18).</strong> Поток разделяется на части, переносимые вправо и влево, и разность потоков вычисляется как интеграл вдоль кривой, соединяющей \(\mathbf Q_L\) и \(\mathbf Q_R\) в пространстве состояний.</li>
+<li><strong>Упрощение волновой картины (HLL и HLLC, §19–§20).</strong> Задаются скорости двух или трёх волн, состояния между ними находятся из условия (16.3) и соотношений на разрывах.</li>
+</ol>
 
-var TESTS_18 = {
-  sod: { rL:1.0, uL:0.0, pL:1.0, rR:0.125, uR:0.0, pR:0.1, tend:0.20, x0:0.5, xmin:0, xmax:1 },
-  trans: { rL:1.0, uL:0.75, pL:1.0, rR:0.125, uR:0.0, pR:0.1, tend:0.035, x0:0.3, xmin:0, xmax:1 },
-  blast: { rL:1.0, uL:0.0, pL:1000.0, rR:1.0, uR:0.0, pR:0.01, tend:0.012, x0:0.5, xmin:0, xmax:1 }
-};
+<p>Несмотря на различие идей, все потоки имеют общий вид: полусумма физических потоков минус вязкий член,</p>
 
-function runOne(fluxFn, T, N){
-  var gamma=1.4, gm1=0.4, CFL=0.5;
-  var dx=(T.xmax-T.xmin)/N, Ng=2, Nt=N+2*Ng;
-  var U=[new Float64Array(Nt), new Float64Array(Nt), new Float64Array(Nt)];
-  for (var i=0;i<Nt;i++){
-    var x=T.xmin+(i-Ng+0.5)*dx;
-    var rr=x<T.x0?T.rL:T.rR, uu=x<T.x0?T.uL:T.uR, pp=x<T.x0?T.pL:T.pR;
-    U[0][i]=rr; U[1][i]=rr*uu; U[2][i]=pp/gm1+0.5*rr*uu*uu;
-  }
-  function bc(V){for (var g=0;g<Ng;g++) for (var k=0;k<3;k++){V[k][g]=V[k][Ng]; V[k][N+Ng+g]=V[k][N+Ng-1];}}
-  function prim(V,i){var rr=V[0][i],uu=V[1][i]/rr,EE=V[2][i];var pp=gm1*(EE-0.5*rr*uu*uu);return {r:rr,u:uu,p:Math.max(pp,1e-10),a:Math.sqrt(gamma*Math.max(pp,1e-10)/Math.max(rr,1e-10))};}
-  var t=0, ns=0;
-  while (t<T.tend && ns<20000){
-    bc(U);
-    var mx=0;
-    for (var i=Ng;i<N+Ng;i++){var p=prim(U,i); var l=Math.abs(p.u)+p.a; if (l>mx) mx=l;}
-    var dt=CFL*dx/mx; if (t+dt>T.tend) dt=T.tend-t;
-    var RHS=[new Float64Array(Nt), new Float64Array(Nt), new Float64Array(Nt)];
-    for (var i=Ng-1;i<N+Ng;i++){
-      var pL=prim(U,i), pR=prim(U,i+1);
-      var F=fluxFn(pL.r,pL.u,pL.p, pR.r,pR.u,pR.p, gamma);
-      for (var k=0;k<3;k++){RHS[k][i]-=F[k]/dx; RHS[k][i+1]+=F[k]/dx;}
-    }
-    for (var k=0;k<3;k++) for (var i=0;i<Nt;i++) U[k][i]+=dt*RHS[k][i];
-    t+=dt; ns++;
-  }
-  var xc=[], rhos=[];
-  for (var i=Ng;i<N+Ng;i++){xc.push(T.xmin+(i-Ng+0.5)*dx); rhos.push(prim(U,i).r);}
-  return {xc:xc, rho:rhos};
-}
+<div class="eq">\[
+\hat{\mathbf F}=\frac12\bigl(\mathbf F_L+\mathbf F_R\bigr)-\frac12\,\mathbf D(\mathbf Q_L,\mathbf Q_R).
+\tag{16.5}
+\]</div>
 
-function run18(){
-  var btn=document.getElementById('cmp18_run'); btn.disabled=true;
-  document.getElementById('cmp18_status').textContent='Считаю 4 решателя...';
-  requestAnimationFrame(function(){ setTimeout(function(){
-    try {
-      var tkey=document.getElementById('cmp18_test').value;
-      var N=+document.getElementById('cmp18_N').value;
-      var T=TESTS_18[tkey];
-      var t0=performance.now();
-      var rG=runOne(godunovExact, T, N);
-      var rR=runOne(roe, T, N);
-      var rC=runOne(hllc, T, N);
-      var rH=runOne(hll, T, N);
-      var el=(performance.now()-t0).toFixed(0);
-      // Exact
-      var Ne=400, xe=[], re=[];
-      for (var i=0;i<Ne;i++){var x=T.xmin+(T.xmax-T.xmin)*(i+0.5)/Ne; var s=GDI.exactRiemann(T.rL,T.uL,T.pL,T.rR,T.uR,T.pR,1.4,(x-T.x0)/T.tend); xe.push(x); re.push(s.rho);}
-      draw18(rG, rR, rC, rH, xe, re, T);
-      document.getElementById('cmp18_status').textContent='✓ N='+N+', t='+T.tend+', общее время '+el+' мс';
-    } catch(e){ document.getElementById('cmp18_status').textContent='Ошибка: '+e.message; }
-    btn.disabled=false;
-  }, 20); });
-}
-function draw18(rG, rR, rC, rH, xe, re, T){
-  var c=document.getElementById('cmp18_plot');
-  var ctx=c.getContext('2d'); var W=c.width, H=c.height;
-  ctx.fillStyle='#fdf9f3'; ctx.fillRect(0,0,W,H);
-  var P={l:50,r:15,t:15,b:30}, pw=W-P.l-P.r, ph=H-P.t-P.b;
-  var mn=1e9, mx=-1e9;
-  [rG.rho, rR.rho, rC.rho, rH.rho, re].forEach(function(arr){ for (var i=0;i<arr.length;i++){if (arr[i]<mn) mn=arr[i]; if (arr[i]>mx) mx=arr[i];}});
-  var pad=(mx-mn)*0.08; mn-=pad; mx+=pad;
-  ctx.strokeStyle='#e8e0d4'; ctx.lineWidth=0.5;
-  for (var g=0;g<=5;g++){var gy=P.t+ph*g/5; ctx.beginPath(); ctx.moveTo(P.l,gy); ctx.lineTo(P.l+pw,gy); ctx.stroke();}
-  function xp(x){return P.l+pw*(x-T.xmin)/(T.xmax-T.xmin);}
-  function yp(v){return P.t+ph*(1-(v-mn)/(mx-mn));}
-  // Exact
-  ctx.strokeStyle='#6b5d4f'; ctx.lineWidth=2; ctx.setLineDash([6,4]);
-  ctx.beginPath(); for (var i=0;i<xe.length;i++){ i===0?ctx.moveTo(xp(xe[i]),yp(re[i])):ctx.lineTo(xp(xe[i]),yp(re[i])); } ctx.stroke();
-  ctx.setLineDash([]);
-  // Methods
-  function plot(res, col){
-    ctx.strokeStyle=col; ctx.lineWidth=1.6;
-    ctx.beginPath(); for (var i=0;i<res.xc.length;i++){ i===0?ctx.moveTo(xp(res.xc[i]),yp(res.rho[i])):ctx.lineTo(xp(res.xc[i]),yp(res.rho[i])); } ctx.stroke();
-  }
-  plot(rG, '#b44a2d');
-  plot(rR, '#3a5ba0');
-  plot(rC, '#1a6b5a');
-  plot(rH, '#a0520d');
-  // Axes
-  ctx.strokeStyle='#6b5d4f'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(P.l,P.t); ctx.lineTo(P.l,P.t+ph); ctx.lineTo(P.l+pw,P.t+ph); ctx.stroke();
-  ctx.fillStyle='#6b5d4f'; ctx.font='10px JetBrains Mono'; ctx.textAlign='center';
-  for (var i=0;i<=10;i+=2){ ctx.fillText((T.xmin+(T.xmax-T.xmin)*i/10).toFixed(1), xp(T.xmin+(T.xmax-T.xmin)*i/10), P.t+ph+14); }
-  ctx.fillText('ρ(x) при t='+T.tend, P.l+pw/2, P.t+ph+28);
-  ctx.textAlign='right';
-  for (var g=0;g<=5;g++) ctx.fillText((mx-(mx-mn)*g/5).toFixed(2), P.l-3, P.t+ph*g/5+3);
-}
-document.getElementById('cmp18_run').addEventListener('click', run18);
-window.addEventListener('load', function(){ setTimeout(run18, 300); });
-})();
-</script>
+<div class="tbl"><table class="cmp">
+<tr><th>Метод</th><th>Вязкий член \(\mathbf D\)</th><th>Что требуется знать</th></tr>
+<tr><td>Роу</td><td>\(|\tilde{\mathbf A}|\,(\mathbf Q_R-\mathbf Q_L)\)</td><td>собственные значения и векторы</td></tr>
+<tr><td>Ошер</td><td>\(\displaystyle\int_{\mathbf Q_L}^{\mathbf Q_R}|\mathbf A(\mathbf Q)|\,d\mathbf Q\)</td><td>собственные значения и инварианты Римана</td></tr>
+<tr><td>HLL</td><td>\(\dfrac{S_R+S_L}{S_R-S_L}(\mathbf F_R-\mathbf F_L)-\dfrac{2S_LS_R}{S_R-S_L}(\mathbf Q_R-\mathbf Q_L)\)</td><td>скорости двух крайних волн</td></tr>
+<tr><td>HLLC</td><td>то же с поправкой на контактный разрыв</td><td>скорости крайних волн и условия на контактном разрыве</td></tr>
+</table></div>
+
+<p>Полусумма потоков без вязкого члена даёт центральную схему, которая при явном шаге по времени неустойчива. Поэтому сравнение решателей есть сравнение их численной вязкости: она должна быть достаточной для устойчивости и выполнения энтропийного условия, но не больше необходимой.</p>
+
+<h2 id="linear">§16.7. Проверка на уравнении переноса</h2>
+
+<p>Для \(u_t+au_x=0\) с постоянной скоростью \(a\) матрица Роу равна \(a\), а интеграл Ошера равен \(|a|(u_R-u_L)\). Оба метода дают</p>
+
+<div class="eq">\[
+\hat f=\frac a2(u_L+u_R)-\frac{|a|}2(u_R-u_L)=\begin{cases}au_L,&a\gt0,\\ au_R,&a\lt0,\end{cases}
+\tag{16.6}
+\]</div>
+
+<p>то есть противопоточную схему (15.5). Различия между решателями проявляются только для нелинейных уравнений и систем.</p>
+
+<h2 id="summary">§16.8. Итоги</h2>
+
+<ol>
+<li>Приближённый решатель заменяет поток точного решения явной функцией двух состояний.</li>
+<li>Модель волн должна удовлетворять интегральному условию (16.3); тогда поток (16.4) определён однозначно и схема консервативна.</li>
+<li>Все потоки записываются в виде (16.5) и различаются вязким членом.</li>
+<li>Выбор решателя определяется тремя свойствами: энтропийным условием, передачей контактного разрыва и положительностью. Сравнение на тестах Торо приведено в <a href="s1-22.html#compare">§20.9–§20.12</a>.</li>
+</ol>
+
+<div class="exercise"><strong>Упражнение 1.</strong> Выведите обе формулы (16.4) из интегрального закона (15.2).</div>
+<div class="exercise"><strong>Упражнение 2.</strong> Проверьте, что точное решение уравнения Хопфа \(u_t+(u^2/2)_x=0\) с данными \(u_L=2\), \(u_R=1\) удовлетворяет условию (16.3) при \(S_L=1\), \(S_R=2\).</div>
+<div class="exercise"><strong>Упражнение 3.</strong> Покажите, что при \(\mathbf D=S(\mathbf Q_R-\mathbf Q_L)\), \(S=\text{const}\gt0\), поток (16.5) согласован. При каком \(S\) получается схема Лакса — Фридрихса?</div>
+
+<h3>Литература к §16</h3>
+<ol>
+<li>Harten A., Lax P.&nbsp;D., van Leer B. On upstream differencing and Godunov-type schemes for hyperbolic conservation laws // SIAM Review. 1983. V.&nbsp;25. P.&nbsp;35–61.</li>
+<li>Toro E.&nbsp;F. Riemann Solvers and Numerical Methods for Fluid Dynamics. 2nd ed. Springer, 1999. Гл.&nbsp;9–12.</li>
+<li>Куликовский А.&nbsp;Г., Погорелов Н.&nbsp;В., Семёнов А.&nbsp;Ю. Математические вопросы численного решения гиперболических систем уравнений. М.: Физматлит, 2001.</li>
+</ol>
 
 <div class="lecture-nav">
 <a href="s1-15b.html" class="nav-prev">← §15б. Предельная реконструкция</a>
-<a href="s1-19.html" class="nav-next">§17. Метод Рое →</a>
+<a href="s1-19.html" class="nav-next">§17. Метод Роу →</a>
 </div>
 </div>
 </div>
@@ -313,6 +238,7 @@ window.addEventListener('load', function(){ setTimeout(run18, 300); });
 <div id="comment-login"><p style="font-size:.85rem;color:#9a8d7e">Войдите и дождитесь подтверждения профиля, чтобы оставлять комментарии.</p></div>
 </div>
 </div>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>

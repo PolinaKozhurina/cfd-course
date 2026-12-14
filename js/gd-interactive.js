@@ -31,11 +31,15 @@ function exactRiemann(rL,uL,pL,rR,uR,pR,gamma,xot){
   return {rho:rho,u:u,p:p};
 }
 
+// Тесты 1–5 — по книге Торо (1999), табл. 11.1; контактные разрывы — §19, §20
 var TESTS = {
-  sod:   { rL:1.0, uL:0.0, pL:1.0, rR:0.125, uR:0.0, pR:0.1, tend:0.20, x0:0.5, xmin:0, xmax:1, name:'Sod' },
-  '123': { rL:1.0, uL:-2.0, pL:0.4, rR:1.0, uR:2.0, pR:0.4, tend:0.15, x0:0.5, xmin:0, xmax:1, name:'1-2-3' },
-  blast: { rL:1.0, uL:0.0, pL:1000.0, rR:1.0, uR:0.0, pR:0.01, tend:0.012, x0:0.5, xmin:0, xmax:1, name:'Left blast' },
-  trans: { rL:1.0, uL:0.75, pL:1.0, rR:0.125, uR:0.0, pR:0.1, tend:0.035, x0:0.3, xmin:0, xmax:1, name:'Transonic' }
+  sod:   { rL:1.0, uL:0.0, pL:1.0, rR:0.125, uR:0.0, pR:0.1, tend:0.20, x0:0.5, xmin:0, xmax:1, name:'задача Сода' },
+  trans: { rL:1.0, uL:0.75, pL:1.0, rR:0.125, uR:0.0, pR:0.1, tend:0.20, x0:0.3, xmin:0, xmax:1, name:'тест Торо 1' },
+  '123': { rL:1.0, uL:-2.0, pL:0.4, rR:1.0, uR:2.0, pR:0.4, tend:0.15, x0:0.5, xmin:0, xmax:1, name:'тест Торо 2' },
+  blast: { rL:1.0, uL:0.0, pL:1000.0, rR:1.0, uR:0.0, pR:0.01, tend:0.012, x0:0.5, xmin:0, xmax:1, name:'тест Торо 3' },
+  toro4: { rL:5.99924, uL:19.5975, pL:460.894, rR:5.99242, uR:-6.19633, pR:46.095, tend:0.035, x0:0.4, xmin:0, xmax:1, name:'тест Торо 4' },
+  toro5: { rL:1.0, uL:-19.59745, pL:1000.0, rR:1.0, uR:-19.59745, pR:0.01, tend:0.012, x0:0.8, xmin:0, xmax:1, name:'тест Торо 5' },
+  contact: { rL:1.4, uL:0.0, pL:1.0, rR:1.0, uR:0.0, pR:1.0, tend:2.0, x0:0.5, xmin:0, xmax:1, name:'неподвижный контактный разрыв' }
 };
 
 function minmod(a,b){ return a*b<=0 ? 0 : (Math.abs(a)<Math.abs(b) ? a : b); }
@@ -139,12 +143,19 @@ function runSolver(fluxFn, T, params){
     snaps[0].rc.push(p0.r); snaps[0].uc.push(p0.u); snaps[0].pc.push(p0.p);
   }
   var nextSnap = snapInterval;
-  var t=0, ns=0;
+  var t=0, ns=0, negStep=0;
+  function negative(){
+    for (var i=Ng;i<N+Ng;i++){
+      var pp = gm1*(U[2][i] - 0.5*U[1][i]*U[1][i]/U[0][i]);
+      if (!(U[0][i] > 0) || !(pp > 0)) return true;
+    }
+    return false;
+  }
   while (t < tend){
     applyBC(U);
     var mx = 0;
     for (var i=Ng;i<N+Ng;i++){ var p = prim(U,i); var l = Math.abs(p.u) + p.a; if (l>mx) mx = l; }
-    var dt = CFL*dx/mx;
+    var dt = (params.startup && ns < 5 ? Math.min(CFL, 0.2) : CFL)*dx/mx;   // уменьшенный шаг в начале расчёта
     if (t + dt > tend) dt = tend - t;
     if (recon === 'gkr'){
       gkrStep(dt);
@@ -164,6 +175,7 @@ function runSolver(fluxFn, T, params){
       for (var k=0;k<3;k++) for (var i=0;i<Nt;i++) U[k][i] += dt*R[k][i];
     }
     t += dt; ns++;
+    if (params.startup && negative()){ negStep = ns; break; }
     if (t >= nextSnap - 1e-9 || t >= tend - 1e-9){
       var snap = {t:t, rc:[], uc:[], pc:[]};
       for (var i=Ng;i<N+Ng;i++){
@@ -175,7 +187,7 @@ function runSolver(fluxFn, T, params){
     }
     if (ns > 2e5) break;
   }
-  return {xc:xc, snaps:snaps, ns:ns, xmin:xmin, xmax:xmax, T:T, gamma:gamma};
+  return {xc:xc, snaps:snaps, ns:ns, negStep:negStep, xmin:xmin, xmax:xmax, T:T, gamma:gamma};
 }
 
 function plotField(c, xc, yc, xe, ye, yl, xmin, xmax){
@@ -228,12 +240,15 @@ function buildInteractive(container, cfg){
     '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:1.2rem;margin:1.5rem 0">'+
       '<div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:.8rem;align-items:end">'+
         '<div style="display:flex;flex-direction:column;gap:3px">'+
-          '<label style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem;color:var(--text2)">Тест Торо</label>'+
+          '<label style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem;color:var(--text2)">Задача</label>'+
           '<select id="'+id+'_test" style="background:#fff;border:1px solid var(--border);border-radius:4px;padding:5px 8px;font-family:\'JetBrains Mono\',monospace;font-size:.82rem">'+
-            '<option value="sod">Тест 1 (Sod)</option>'+
-            '<option value="123">Тест 2 (1-2-3)</option>'+
-            '<option value="blast">Тест 3 (бласт)</option>'+
-            '<option value="trans">Тест 4 (трансзвук)</option>'+
+            '<option value="sod">Задача Сода</option>'+
+            '<option value="trans">Тест Торо 1: звуковая точка</option>'+
+            '<option value="123">Тест Торо 2: почти вакуум</option>'+
+            '<option value="blast">Тест Торо 3: сильная ударная волна</option>'+
+            '<option value="toro4">Тест Торо 4: столкновение потоков</option>'+
+            '<option value="toro5">Тест Торо 5: неподвижный контакт и ударная волна</option>'+
+            '<option value="contact">Неподвижный контактный разрыв</option>'+
           '</select>'+
         '</div>'+
         '<div style="display:flex;flex-direction:column;gap:3px">'+
@@ -241,7 +256,7 @@ function buildInteractive(container, cfg){
           '<input type="number" id="'+id+'_N" value="200" min="50" max="1000" style="width:80px;background:#fff;border:1px solid var(--border);border-radius:4px;padding:5px 8px;font-family:\'JetBrains Mono\',monospace;font-size:.82rem">'+
         '</div>'+
         '<div style="display:flex;flex-direction:column;gap:3px">'+
-          '<label style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem;color:var(--text2)">CFL</label>'+
+          '<label style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem;color:var(--text2)">Число Куранта</label>'+
           '<input type="number" id="'+id+'_CFL" value="0.8" min="0.1" max="1.0" step="0.05" style="width:70px;background:#fff;border:1px solid var(--border);border-radius:4px;padding:5px 8px;font-family:\'JetBrains Mono\',monospace;font-size:.82rem">'+
         '</div>'+
         (cfg.withRecon ?
@@ -251,6 +266,13 @@ function buildInteractive(container, cfg){
             (cfg.reconOptions ? cfg.reconOptions.map(function(o){ return '<option value="'+o[0]+'"'+(o[2]?' selected':'')+'>'+o[1]+'</option>'; }).join('') :
             '<option value="const">Кусочно-пост. (1-й)</option>'+
             '<option value="muscl" selected>MUSCL (2-й)</option>')+
+          '</select>'+
+        '</div>' : '')+
+        (cfg.extra ?
+        '<div style="display:flex;flex-direction:column;gap:3px">'+
+          '<label style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem;color:var(--text2)">'+cfg.extra.label+'</label>'+
+          '<select id="'+id+'_extra" style="background:#fff;border:1px solid var(--border);border-radius:4px;padding:5px 8px;font-family:\'JetBrains Mono\',monospace;font-size:.82rem">'+
+            cfg.extra.options.map(function(o){ return '<option value="'+o[0]+'"'+(o[2]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+
           '</select>'+
         '</div>' : '')+
         '<button id="'+id+'_run" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:8px 20px;font-family:\'Source Serif 4\',serif;font-size:.88rem;font-weight:600;cursor:pointer">▶ Запустить '+cfg.schemeLabel+'</button>'+
@@ -269,7 +291,7 @@ function buildInteractive(container, cfg){
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem">'+
         '<div style="background:#fff;border-radius:6px;padding:.4rem;border:1px solid var(--border)"><div style="text-align:center;font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:.2rem;font-family:\'JetBrains Mono\',monospace">ρ(x)</div><canvas id="'+id+'_rho" width="480" height="300" style="width:100%;height:auto"></canvas></div>'+
         '<div style="background:#fff;border-radius:6px;padding:.4rem;border:1px solid var(--border)"><div style="text-align:center;font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:.2rem;font-family:\'JetBrains Mono\',monospace">p(x)</div><canvas id="'+id+'_p" width="480" height="300" style="width:100%;height:auto"></canvas></div>'+
-        '<div style="background:#fff;border-radius:6px;padding:.4rem;border:1px solid var(--border)"><div style="text-align:center;font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:.2rem;font-family:\'JetBrains Mono\',monospace">v(x)</div><canvas id="'+id+'_u" width="480" height="300" style="width:100%;height:auto"></canvas></div>'+
+        '<div style="background:#fff;border-radius:6px;padding:.4rem;border:1px solid var(--border)"><div style="text-align:center;font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:.2rem;font-family:\'JetBrains Mono\',monospace">u(x)</div><canvas id="'+id+'_u" width="480" height="300" style="width:100%;height:auto"></canvas></div>'+
       '</div>'+
     '</div>';
 
@@ -287,7 +309,7 @@ function buildInteractive(container, cfg){
     var ex = exactAt(A.T, A.gamma, snap.t);
     plotField(document.getElementById(id+'_rho'), A.xc, snap.rc, ex.xe, ex.re, 'ρ', A.xmin, A.xmax);
     plotField(document.getElementById(id+'_p'),   A.xc, snap.pc, ex.xe, ex.pe, 'p', A.xmin, A.xmax);
-    plotField(document.getElementById(id+'_u'),   A.xc, snap.uc, ex.xe, ex.ue, 'v', A.xmin, A.xmax);
+    plotField(document.getElementById(id+'_u'),   A.xc, snap.uc, ex.xe, ex.ue, 'u', A.xmin, A.xmax);
     document.getElementById(id+'_tv').textContent = snap.t.toFixed(4);
   }
 
@@ -348,13 +370,14 @@ function buildInteractive(container, cfg){
         var recon = reconEl ? reconEl.value : 'const';
         var T = TESTS[testKey];
         var t0 = performance.now();
-        var result = runSolver(cfg.fluxFn, T, { N:N, CFL:CFL, recon:recon });
+        var result = runSolver(cfg.fluxFn, T, { N:N, CFL:CFL, recon:recon, startup:cfg.startup, fluxOpts:(cfg.extra ? {mode:document.getElementById(id+'_extra').value} : {}) });
         var el = (performance.now() - t0).toFixed(1);
         state.anim = result;
         document.getElementById(id+'_anim').style.display = 'flex';
         document.getElementById(id+'_t').value = 1000;
         renderFrame(result.snaps.length - 1);
-        document.getElementById(id+'_status').textContent = '✓ '+T.name+': '+result.ns+' шагов, '+el+' мс, '+result.snaps.length+' кадров';
+        if (result.negStep) document.getElementById(id+'_status').textContent = 'Расчёт прекращён на шаге '+result.negStep+': плотность или давление стали отрицательными. Показан последний сохранённый слой.';
+        else document.getElementById(id+'_status').textContent = '✓ '+T.name+': '+result.ns+' шагов, '+el+' мс, '+result.snaps.length+' кадров';
       } catch(err){
         document.getElementById(id+'_status').textContent = 'Ошибка: '+err.message;
       }
@@ -375,6 +398,7 @@ function buildInteractive(container, cfg){
 window.GDI = {
   exactRiemann: exactRiemann,
   TESTS: TESTS,
+  runSolver: runSolver,
   minmod: minmod,
   buildInteractive: buildInteractive
 };

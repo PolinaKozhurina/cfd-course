@@ -131,6 +131,10 @@
           { title: "Сводка", items: [
               { href: "sem1/comparison.html", label: "Сравнение методов" }
           ]}
+        ],
+        extras: [
+          { href: "sem1/zachet.html", label: "Зачёт" },
+          { href: "sem1/zachet-hw.html", label: "ДЗ к зачёту" }
         ]
       },
       {

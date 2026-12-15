@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <a href="index.html">Главная</a>
     <a href="admin.html" class="active">Админ</a>
     <a href="profile.html">Профиль</a>
-    <a href="sem2/checklist.html">Зачёт</a>
+    <a href="sem1/zachet.html">Зачёт</a>
     <a href="review.html">Проверка</a>
     <a href="#" id="adminNavLogout" onclick="event.preventDefault();adminLogout()" style="color:var(--st-red,#c44);margin-left:auto" title="Выйти из аккаунта">выйти</a>
     <button class="theme-btn" id="adminThemeBtn" onclick="adminTheme()" aria-label="Переключить тему" title="Светлая / тёмная тема">☾</button>
@@ -223,7 +223,7 @@ if (location.search.indexOf('embedded=1') !== -1) {
   <!-- Скрыто: относилось к одному конкретному курсу, пока не нужно.
        При необходимости вернуть — раскомментировать. -->
   <button class="tab" onclick="showTab('groups');renderGroupResults()" style="display:none">Результаты тестов</button>
-  <button class="tab" onclick="showTab('checklist');loadChecklistProgress()" style="display:none">Чек-лист (самооценка)</button>
+  <button class="tab" onclick="showTab('checklist');loadChecklistProgress()">Зачёт: чек-листы</button>
   <button class="tab" onclick="showTab('tasks')" style="display:none">Задания</button>
   <button class="tab" onclick="showTab('grades');renderGrades()">Оценки</button>
   <button class="tab" onclick="showTab('vedomost');renderVedomost()">Ведомость</button>
@@ -725,6 +725,10 @@ if (location.search.indexOf('embedded=1') !== -1) {
       <input type="password" id="ghToken" placeholder="ghp_..." style="font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:4px 8px;border:1px solid var(--border);border-radius:4px;width:300px" oninput="localStorage.setItem('gh_token',this.value)">
       <span style="font-size:.7rem;color:var(--text2)">(5000 req/hr вместо 60)</span>
     </div>
+    <select id="ghCourse" title="Какие группы проверять" style="font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:4px 6px;border:1px solid var(--border);border-radius:4px">
+      <option value="sem1">sem1 — зачёт по комплексу</option>
+      <option value="">все группы</option>
+    </select>
     <button class="action-btn" onclick="runGithubCheck()" id="btnGhCheck" style="background:var(--accent);color:var(--on-accent,#fff);border:none;border-radius:6px;padding:8px 20px;font-family:'Source Serif 4',serif;font-weight:600;cursor:pointer">▶ Проверить все группы</button>
       <button class="action-btn" onclick="runPlagiarismCheck()" id="btnPlagCheck" style="background:var(--accent3);color:var(--on-accent,#fff);border:none;border-radius:6px;padding:8px 20px;font-family:'Source Serif 4',serif;font-weight:600;cursor:pointer">🔍 Анти-плагиат</button>
       <span id="ghStatus" style="font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--text2);align-self:center"></span>
@@ -779,6 +783,8 @@ if (location.search.indexOf('embedded=1') !== -1) {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="js/firebase-config.js?v=20260907g"></script>
 <script src="js/courses.js?v=20261213"></script>
+<script src="js/zachet-spec.js?v=20261215"></script>
+<script src="js/repo-check.js?v=20261215"></script>
 <script src="js/enrollments.js?v=20260907g"></script>
 <script src="js/homework.js?v=20261110c"></script>
 <script src="js/attendance.js?v=20260907g"></script>
@@ -3638,28 +3644,52 @@ async function saveGrade(gid) {
 // ===== Checklist progress =====
 // Раскрывающиеся папки: Курс → Группа (строка с прогрессом).
 // Legacy общие группы (просто group_NN без cid) — отдельная папка.
+// Спецификация зачёта курса группы (js/zachet-spec.js) или null для старых чек-листов
+function clSpecFor(gid) {
+  const m = /^([a-z0-9]+)_group_\d+$/i.exec(gid || '');
+  return (m && window.CFD_ZACHET_SPEC && window.CFD_ZACHET_SPEC[m[1]]) || null;
+}
+function clFmtTs(ts) {
+  return ts && ts.seconds ? new Date(ts.seconds * 1000).toLocaleString('ru', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+}
+// Разбор снимка groups/{gid}/checklist в allGroups[gid]
+function clApply(gid, snap) {
+  const spec = clSpecFor(gid);
+  let checked = 0, reqChecked = 0, last = 0, items = {}, auto = null;
+  snap.forEach(doc => {
+    const d = doc.data();
+    if (doc.id === '_autocheck') { auto = d; return; }
+    if (doc.id.charAt(0) === '_') return;
+    items[doc.id] = d;
+    if (d.checked && (!spec || spec.byId[doc.id])) {
+      checked++;
+      if (spec && spec.byId[doc.id].req) reqChecked++;
+    }
+    if (d.timestamp && d.timestamp.seconds > last) last = d.timestamp.seconds;
+  });
+  const g = allGroups[gid];
+  g.checklistItems = items;
+  g.checklistChecked = checked;
+  g.checklistReqChecked = reqChecked;
+  g.checklistAuto = auto;
+  g.checklistLastUpdate = last ? clFmtTs({ seconds: last }) : '—';
+}
+
+let _clUnsubs = [];
+let _clDetailGid = null;
+
 async function loadChecklistProgress() {
   const card = document.querySelector('#tab-checklist .card');
-  const total = 72;
+  _clUnsubs.forEach(u => { try { u(); } catch (_) {} });
+  _clUnsubs = [];
 
   // 1) Собираем данные по всем группам параллельно.
   const gids = Object.keys(allGroups);
   await Promise.all(gids.map(async gid => {
-    let checked = 0, lastUpdate = '—', items = {};
     try {
       const snap = await db.collection('groups').doc(gid).collection('checklist').get();
-      snap.forEach(doc => {
-        items[doc.id] = doc.data();
-        if (doc.data().checked) checked++;
-        if (doc.data().timestamp && doc.data().timestamp.seconds) {
-          const d = new Date(doc.data().timestamp.seconds * 1000).toLocaleString('ru', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-          lastUpdate = d;
-        }
-      });
-    } catch (_) {}
-    allGroups[gid].checklistItems = items;
-    allGroups[gid].checklistChecked = checked;
-    allGroups[gid].checklistLastUpdate = lastUpdate;
+      clApply(gid, snap);
+    } catch (_) { clApply(gid, []); }
   }));
 
   // 2) Разбиваем группы: per-course '{cid}_group_NN' vs legacy 'group_NN'.
@@ -3676,28 +3706,13 @@ async function loadChecklistProgress() {
     }
   }
 
-  function groupRow(gid) {
-    const g = allGroups[gid];
-    const members = (g.members || []).map(m => m.fio || m.email).join(', ');
-    const checked = g.checklistChecked || 0;
-    const pct = Math.round(checked / total * 100);
-    const barColor = pct >= 80 ? 'var(--accent2)' : pct >= 40 ? '#854f0b' : '#c44';
-    const shortGid = gid.replace(/^[^_]+_/, '').replace('group_', 'Гр. ');
-    return `<tr style="cursor:pointer" onclick="showGroupChecklist('${gid}')" title="Нажмите чтобы развернуть детали">
-      <td><span class="badge b-group">${shortGid}</span></td>
-      <td style="font-size:.78rem;max-width:260px">${members || '<span style="color:var(--text3)">пусто</span>'}</td>
-      <td>${checked} / ${total}</td>
-      <td><div style="background:var(--bg3);height:8px;border-radius:4px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle"><div style="height:100%;width:${pct}%;background:${barColor};border-radius:4px"></div></div> ${pct}%</td>
-      <td style="font-size:.78rem">${g.checklistLastUpdate || '—'}</td>
-    </tr>`;
-  }
-
   const tableHead = `<thead><tr>
     <th style="min-width:80px">Группа</th>
     <th style="min-width:200px">Участники</th>
-    <th style="min-width:80px">Отмечено</th>
+    <th style="min-width:110px">Отмечено</th>
     <th style="min-width:180px">Прогресс</th>
-    <th style="min-width:130px">Последнее обновление</th>
+    <th style="min-width:150px">Автопроверка</th>
+    <th style="min-width:110px">Обновлено</th>
   </tr></thead>`;
 
   const cids = (window.CFD_COURSES || []).map(c => c.id).filter(cid => byCourse[cid]);
@@ -3708,12 +3723,14 @@ async function loadChecklistProgress() {
     for (const cid of cids) {
       const courseObj = (window.CFD_COURSE_BY_ID || {})[cid] || { name: cid };
       const groups = byCourse[cid].sort();
+      const spec = window.CFD_ZACHET_SPEC && window.CFD_ZACHET_SPEC[cid];
       out += `<details open style="margin-bottom:.5rem;background:var(--bg2);border-radius:6px;border:1px solid var(--border)">
         <summary style="cursor:pointer;padding:.55rem .85rem;font-family:'Playfair Display',serif;font-weight:700;font-size:.98rem;color:var(--accent)">
           📁 ${courseObj.name} <span style="font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:500;color:var(--text3);margin-left:.4rem">${cid} · ${groups.length} гр.</span>
+          ${spec ? `<a href="${spec.page}" target="_blank" onclick="event.stopPropagation()" style="font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:500;margin-left:.6rem">страница зачёта ↗</a>` : ''}
         </summary>
         <div style="padding:.4rem .8rem .8rem;overflow-x:auto">
-          <table style="width:100%">${tableHead}<tbody>${groups.map(groupRow).join('')}</tbody></table>
+          <table style="width:100%">${tableHead}<tbody>${groups.map(clGroupRow).join('')}</tbody></table>
         </div>
       </details>`;
     }
@@ -3723,15 +3740,58 @@ async function loadChecklistProgress() {
           📁 Legacy — общие группы без привязки к курсу <span style="font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:500;color:var(--text3);margin-left:.4rem">${legacy.length} гр.</span>
         </summary>
         <div style="padding:.4rem .8rem .8rem;overflow-x:auto">
-          <table style="width:100%">${tableHead}<tbody>${legacy.sort().map(groupRow).join('')}</tbody></table>
+          <table style="width:100%">${tableHead}<tbody>${legacy.sort().map(clGroupRow).join('')}</tbody></table>
         </div>
       </details>`;
     }
   }
 
-  card.innerHTML = `<h3>Самооценка студентов (галочки в чек-листе)</h3>
-    <p style="font-size:.85rem;color:var(--text2);margin-bottom:.8rem">Студенты сами отмечают что считают готовым. Здесь видно прогресс каждой группы. Раскладка по <em>курсам</em>.</p>
+  card.innerHTML = `<h3>Чек-листы зачёта <span id="clLive" style="font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:500;color:var(--st-red,#c44);margin-left:.5rem">● в эфире</span></h3>
+    <p style="font-size:.85rem;color:var(--text2);margin-bottom:.8rem">Галочки групп и результаты автопроверки обновляются сами, без перезагрузки. Щелчок по группе — пункты по отдельности, подтверждение преподавателя и комментарий.</p>
     ${out}`;
+
+  // 3) Живые подписки на чек-листы всех показанных групп
+  const shown = cids.reduce((a, cid) => a.concat(byCourse[cid]), []).concat(legacy);
+  shown.forEach(gid => {
+    let first = true;
+    const unsub = db.collection('groups').doc(gid).collection('checklist').onSnapshot(snap => {
+      if (first) { first = false; }
+      clApply(gid, snap);
+      const row = document.getElementById('clrow-' + gid);
+      if (row) {
+        row.outerHTML = clGroupRow(gid);
+        const nr = document.getElementById('clrow-' + gid);
+        if (nr) { nr.style.transition = 'background .6s'; nr.style.background = 'rgba(26,107,90,.15)'; setTimeout(() => { nr.style.background = ''; }, 900); }
+      }
+      if (_clDetailGid === gid) showGroupChecklist(gid, true);
+    }, err => console.warn('checklist live', gid, err));
+    _clUnsubs.push(unsub);
+  });
+}
+
+function clGroupRow(gid) {
+  const g = allGroups[gid];
+  const spec = clSpecFor(gid);
+  const members = (g.members || []).map(m => m.fio || m.email).join(', ');
+  const checked = g.checklistChecked || 0;
+  const total = spec ? spec.items.length : 72;
+  const reqTotal = spec ? spec.items.filter(it => it.req).length : 0;
+  const reqChecked = g.checklistReqChecked || 0;
+  const pct = spec ? Math.round(reqChecked / reqTotal * 100) : Math.round(checked / total * 100);
+  const barColor = pct >= 80 ? 'var(--accent2)' : pct >= 40 ? '#854f0b' : '#c44';
+  const shortGid = gid.replace(/^[^_]+_/, '').replace('group_', 'Гр. ');
+  const a = g.checklistAuto;
+  const autoTxt = a && a.summary
+    ? `<span title="${(a.repo || '').replace(/"/g, '&quot;')} · ${(a.sha || '').slice(0, 7)}">обяз. <b>${a.summary.reqPass}/${a.summary.reqTotal}</b> · доп. ${a.summary.optPass}/${a.summary.optTotal}</span><br><span style="font-size:.7rem;color:var(--text3)">${a.at ? new Date(a.at).toLocaleString('ru', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}${a.by ? ' · ' + a.by : ''}</span>`
+    : '<span style="color:var(--text3)">—</span>';
+  return `<tr id="clrow-${gid}" style="cursor:pointer" onclick="showGroupChecklist('${gid}')" title="Нажмите чтобы развернуть детали">
+      <td><span class="badge b-group">${shortGid}</span></td>
+      <td style="font-size:.78rem;max-width:260px">${members || '<span style="color:var(--text3)">пусто</span>'}</td>
+      <td style="font-size:.8rem">${spec ? `обяз. <b>${reqChecked}/${reqTotal}</b><br>всего ${checked}/${total}` : `${checked} / ${total}`}</td>
+      <td><div style="background:var(--bg3);height:8px;border-radius:4px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle"><div style="height:100%;width:${pct}%;background:${barColor};border-radius:4px"></div></div> ${pct}%</td>
+      <td style="font-size:.78rem">${autoTxt}</td>
+      <td style="font-size:.78rem">${g.checklistLastUpdate || '—'}</td>
+    </tr>`;
 }
 
 
@@ -3763,10 +3823,13 @@ const CHECKLIST_LABELS = {
   'b9_1':'Декомпозиция','b9_2':'Halo','b9_3':'par=seq','b9_4':'Ускорение'
 };
 
-async function showGroupChecklist(gid) {
+async function showGroupChecklist(gid, live) {
   const detail = document.getElementById('checklistDetail');
   const items = allGroups[gid].checklistItems || {};
   const members = allGroups[gid].members.map(m => m.fio || m.email).join(', ');
+  _clDetailGid = gid;
+  const spec = clSpecFor(gid);
+  if (spec) return showGroupChecklistSpec(gid, spec, live);
 
   // Load admin approvals
   let adminApprovals = {};
@@ -3778,7 +3841,7 @@ async function showGroupChecklist(gid) {
   let html = '<div class="card" style="margin-top:1rem">';
   html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">';
   html += '<h3>' + gid.replace('group_','Группа ') + ' — ' + members + '</h3>';
-  html += '<button class="btn btn-sm" onclick="document.getElementById(\'checklistDetail\').innerHTML=\'\'">Свернуть ✕</button>';
+  html += '<button class="btn btn-sm" onclick="_clDetailGid=null;document.getElementById(\'checklistDetail\').innerHTML=\'\'">Свернуть ✕</button>';
   html += '</div>';
   html += '<table><thead><tr><th style="width:40%">Пункт</th><th style="text-align:center;width:15%">Студент</th><th style="text-align:center;width:15%">Преподаватель</th><th style="width:30%">Комментарий</th></tr></thead><tbody>';
 
@@ -3803,6 +3866,56 @@ async function showGroupChecklist(gid) {
     html += '</tr>';
   });
 
+  html += '</tbody></table></div>';
+  detail.innerHTML = html;
+}
+
+// Детали группы для курса со спецификацией зачёта (js/zachet-spec.js)
+async function showGroupChecklistSpec(gid, spec, live) {
+  const detail = document.getElementById('checklistDetail');
+  const g = allGroups[gid];
+  const items = g.checklistItems || {};
+  const auto = g.checklistAuto || null;
+  let adminApprovals = {};
+  try {
+    const snap = await db.collection('groups').doc(gid).collection('admin_checklist').get();
+    snap.forEach(doc => { adminApprovals[doc.id] = doc.data(); });
+  } catch (e) {}
+  // Не затирать комментарий, который преподаватель сейчас печатает
+  const focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.clc;
+  if (live && focused) return;
+  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const members = (g.members || []).map(m => m.fio || m.email).join(', ');
+  let html = '<div class="card" style="margin-top:1rem">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem;gap:.6rem;flex-wrap:wrap">';
+  html += '<h3>' + esc(gid.replace(/^[^_]+_/, '').replace('group_', 'Группа ')) + ' — ' + esc(members) + '</h3>';
+  html += '<button class="btn btn-sm" onclick="_clDetailGid=null;document.getElementById(\'checklistDetail\').innerHTML=\'\'">Свернуть ✕</button></div>';
+  if (g.repoUrl) html += '<div style="font-size:.8rem;margin-bottom:.4rem">📁 <a href="' + esc(g.repoUrl) + '" target="_blank">' + esc(g.repoUrl) + '</a></div>';
+  if (auto && auto.summary) {
+    html += '<div style="font-size:.8rem;color:var(--text2);margin-bottom:.5rem">Автопроверка ' + esc(auto.at ? new Date(auto.at).toLocaleString('ru') : '') + (auto.by ? ' (' + esc(auto.by) + ')' : '') +
+      ', коммит <code>' + esc((auto.sha || '').slice(0, 7)) + '</code>: обязательные ' + auto.summary.reqPass + '/' + auto.summary.reqTotal +
+      ', дополнительные ' + auto.summary.optPass + '/' + auto.summary.optTotal +
+      (auto.authors && auto.authors.length ? ' · авторы коммитов: ' + esc(auto.authors.map(a => a.name + ' ' + a.commits).join(', ')) : '') + '</div>';
+  }
+  const stCol = { pass: 'var(--accent2)', part: '#854f0b', fail: 'var(--st-red,#c44)' };
+  html += '<table><thead><tr><th style="width:3.2em">#</th><th style="width:34%">Пункт</th><th style="text-align:center">Группа</th><th style="text-align:center">Авто</th><th style="text-align:center">Преподаватель</th><th style="width:28%">Комментарий</th></tr></thead><tbody>';
+  spec.blocks.forEach(b => {
+    html += '<tr><td colspan="6" style="background:var(--bg2);font-weight:700;font-size:.82rem">' + b.num + '. ' + esc(b.title) + (b.req ? '' : ' <span style="font-weight:400;color:var(--text3)">(дополнительно)</span>') + '</td></tr>';
+    b.items.forEach(it => {
+      const st = items[it.id];
+      const sIcon = st && st.checked ? '<span style="color:var(--accent2);font-size:1.1rem" title="' + esc(st.checkedBy || '') + '">✓</span>' : '<span style="color:var(--text3)">—</span>';
+      const ar = auto && auto.items && auto.items[it.id];
+      const aIcon = !it.auto ? '<span style="color:var(--text3)">·</span>'
+        : ar ? '<span style="color:' + stCol[ar.s] + ';font-weight:700;cursor:help" title="' + esc((ar.notes || []).join('\n')) + '">' + (ar.s === 'pass' ? '✓' : ar.ok + '/' + ar.n) + '</span>'
+        : '<span style="color:var(--text3)">—</span>';
+      const ad = adminApprovals[it.id] || {};
+      html += '<tr><td style="font-family:JetBrains Mono,monospace;font-size:.72rem;color:var(--text2)">' + it.n + '</td>' +
+        '<td style="font-size:.82rem">' + esc(it.label) + '</td>' +
+        '<td style="text-align:center">' + sIcon + '</td><td style="text-align:center">' + aIcon + '</td>' +
+        '<td style="text-align:center"><input type="checkbox" ' + (ad.checked ? 'checked' : '') + ' onchange="toggleAdminCheck(\'' + gid + '\',\'' + it.id + '\',this.checked)" style="width:18px;height:18px;cursor:pointer"></td>' +
+        '<td><input type="text" data-clc="1" value="' + esc(ad.comment || '') + '" placeholder="—" onchange="saveAdminCheckComment(\'' + gid + '\',\'' + it.id + '\',this.value)" style="font-size:.78rem;width:100%;border:1px solid var(--border);border-radius:3px;padding:2px 5px;font-family:JetBrains Mono,monospace"></td></tr>';
+    });
+  });
   html += '</tbody></table></div>';
   detail.innerHTML = html;
 }
@@ -4284,11 +4397,31 @@ async function runGithubCheck() {
   container.innerHTML = '';
   lastCheckResults = {};
   
-  const groups = Object.keys(allGroups).sort();
+  const ghCid = (document.getElementById('ghCourse') || {}).value || '';
+  const groups = Object.keys(allGroups).sort().filter(gid => !ghCid || gid.indexOf(ghCid + '_group_') === 0);
   let done = 0;
   
   for (const gid of groups) {
     const g = allGroups[gid];
+    const zspec = clSpecFor(gid);
+    if (zspec && g.repoUrl) {
+      status.textContent = `Проверка ${gid} (${done+1}/${groups.length})...`;
+      try {
+        const token = (document.getElementById('ghToken') || {}).value || '';
+        const r = await CFDRepoCheck.run(g.repoUrl, zspec, { token, members: (g.members || []).length,
+          onProgress: t => { status.textContent = gid + ': ' + t; } });
+        lastCheckResults[gid] = r;
+        const doc = CFDRepoCheck.toDoc(r);
+        doc.by = auth.currentUser ? auth.currentUser.email : '';
+        try { await db.collection('groups').doc(gid).collection('checklist').doc('_autocheck').set(doc); } catch (e) { console.warn('autocheck save', e); }
+        container.innerHTML += zachetCheckCard(gid, g, zspec, r);
+      } catch (e) {
+        container.innerHTML += `<div class="card" style="border-left:4px solid #e8b8b8;margin-bottom:.8rem;padding:.8rem 1rem">
+          <strong>${gid}</strong> — <a href="${g.repoUrl}" target="_blank">${g.repoUrl}</a><br><span style="color:var(--st-red,#c44)">Ошибка: ${e.message}</span></div>`;
+      }
+      done++;
+      continue;
+    }
     if (!g.repoUrl) {
       container.innerHTML += `<div class="card" style="border-left:4px solid #e8b8b8;margin-bottom:.8rem;padding:.8rem 1rem">
         <strong>${gid.replace('group_','Группа ')}</strong> — GitHub не указан</div>`;
@@ -4386,6 +4519,30 @@ async function runGithubCheck() {
   btn.disabled = false;
 }
 
+// Карточка результата автопроверки по спецификации зачёта
+function zachetCheckCard(gid, g, spec, r) {
+  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const s = r.summary;
+  const col = s.reqPass === s.reqTotal ? '#1a6b5a' : s.reqPass > s.reqTotal / 2 ? '#854f0b' : '#c44';
+  const bad = spec.items.filter(it => it.req && r.items[it.id] && r.items[it.id].status !== 'pass');
+  const list = bad.map(it => '<li><b>' + it.n + ' ' + esc(it.label) + '</b>: ' +
+    esc(r.items[it.id].notes.filter(n => n.charAt(0) === '✗').slice(0, 3).join('; ')) + '</li>').join('');
+  return `<div class="card" style="border-left:4px solid ${col};margin-bottom:.8rem;padding:.8rem 1rem">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap">
+      <strong>${gid.replace(/^([^_]+)_group_/, '$1 · Группа ')}</strong>
+      <a href="${esc(g.repoUrl)}" target="_blank" style="font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--accent3)">${esc(r.repo)} @ ${esc(r.sha.slice(0, 7))}</a>
+    </div>
+    <div style="display:flex;gap:1.4rem;margin-top:.4rem;font-size:.82rem;flex-wrap:wrap">
+      <span style="color:${col}">Обязательные: <strong>${s.reqPass}/${s.reqTotal}</strong></span>
+      <span>Дополнительные: <strong>${s.optPass}/${s.optTotal}</strong></span>
+      <span>🏷️ Маркеров: <strong>${s.markers}</strong></span>
+      <span>📄 Файлов кода: <strong>${r.codeFiles.length}</strong></span>
+      <span>👥 Авторов коммитов: <strong>${r.authors.length}</strong> / участников ${(g.members || []).length}</span>
+    </div>
+    ${list ? `<details style="margin-top:.4rem"><summary style="cursor:pointer;font-size:.8rem;color:var(--st-red,#c44)">Не выполнено: ${bad.length}</summary><ul style="font-size:.78rem;margin:.3rem 0 0 1.2rem">${list}</ul></details>` : ''}
+  </div>`;
+}
+
 // ===== Anti-Plagiarism =====
 
 function normalizeCode(code) {
@@ -4432,7 +4589,12 @@ async function runPlagiarismCheck() {
       const g = allGroups[gid];
       if (!g.repoUrl) continue;
       status.textContent = `Загрузка ${gid}...`;
-      lastCheckResults[gid] = await checkOneRepo(gid, g.repoUrl);
+      const zs = clSpecFor(gid);
+      try {
+        lastCheckResults[gid] = zs
+          ? await CFDRepoCheck.run(g.repoUrl, zs, { token: (document.getElementById('ghToken') || {}).value || '', members: (g.members || []).length })
+          : await checkOneRepo(gid, g.repoUrl);
+      } catch (e) { lastCheckResults[gid] = { gid, error: e.message }; }
     }
   }
   
@@ -4452,8 +4614,10 @@ async function runPlagiarismCheck() {
   // Compare all pairs
   const pairs = [];
   const gids = Object.keys(groupCode);
+  const courseOf = gid => { const m = /^([a-z0-9]+)_group_/i.exec(gid); return m ? m[1] : 'legacy'; };
   for (let i = 0; i < gids.length; i++) {
     for (let j = i + 1; j < gids.length; j++) {
+      if (courseOf(gids[i]) !== courseOf(gids[j])) continue;
       const sim = jaccardSimilarity(groupCode[gids[i]], groupCode[gids[j]]);
       pairs.push({g1: gids[i], g2: gids[j], similarity: sim});
     }

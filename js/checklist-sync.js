@@ -39,7 +39,11 @@
       const row = cb.closest('tr');
       const section = cb.closest('.block, table');
       let itemId = 'cb_' + index;
-      
+
+      // Явный id пункта (страницы, построенные по js/zachet-spec.js)
+      if (cb.dataset.item) {
+        itemId = cb.dataset.item;
+      } else
       // Try to get a better ID from the CHECK: tag in same row
       if (row) {
         const tag = row.querySelector('.tag');
@@ -107,8 +111,13 @@
     const pct = total > 0 ? (checked / total * 100).toFixed(0) : 0;
     const fill = document.getElementById('cp-fill');
     const count = document.getElementById('cp-count');
-    if (fill) fill.style.width = pct + '%';
-    if (count) count.textContent = checked + ' / ' + total;
+    // Если пункты размечены data-req="1" — показываем обязательные отдельно
+    const req = checkboxes.filter(cb => cb.el.dataset.req === '1');
+    if (fill) fill.style.width = (req.length ? (req.filter(cb => cb.el.checked).length / req.length * 100).toFixed(0) : pct) + '%';
+    if (count) count.textContent = req.length
+      ? 'обязательные ' + req.filter(cb => cb.el.checked).length + ' / ' + req.length + ' · всего ' + checked + ' / ' + total
+      : checked + ' / ' + total;
+    document.dispatchEvent(new CustomEvent('cfd-checklist-progress', { detail: { checked: checked, total: total } }));
   }
 
   // ===== Save/Load from Firestore =====
@@ -134,23 +143,41 @@
     }
   }
 
+  function applyStates(states) {
+    for (const cb of checkboxes) {
+      if (states[cb.id]) {
+        cb.el.checked = !!states[cb.id].checked;
+        // Add tooltip with who checked it
+        cb.el.title = (states[cb.id].checked && states[cb.id].checkedBy) ? 'Отметил(а): ' + states[cb.id].checkedBy : '';
+      }
+    }
+    updateProgressBar();
+    document.dispatchEvent(new CustomEvent('cfd-checklist-states', { detail: { states: states, group: userGroup } }));
+  }
+
+  var _statesUnsub = null;
   async function loadCheckboxStates() {
     if (!userGroup) return;
     try {
-      const snap = await db.collection('groups').doc(userGroup).collection('checklist').get();
-      const states = {};
-      snap.forEach(doc => { states[doc.id] = doc.data(); });
-
-      for (const cb of checkboxes) {
-        if (states[cb.id]) {
-          cb.el.checked = states[cb.id].checked;
-          // Add tooltip with who checked it
-          if (states[cb.id].checked && states[cb.id].checkedBy) {
-            cb.el.title = 'Отметил(а): ' + states[cb.id].checkedBy;
-          }
-        }
-      }
-      updateProgressBar();
+      // Живое обновление: галочки, поставленные другими участниками группы,
+      // появляются без перезагрузки страницы.
+      if (_statesUnsub) { _statesUnsub(); _statesUnsub = null; }
+      await new Promise(function (resolve) {
+        var first = true;
+        _statesUnsub = db.collection('groups').doc(userGroup).collection('checklist').onSnapshot(function (snap) {
+          const states = {};
+          snap.forEach(doc => { states[doc.id] = doc.data(); });
+          applyStates(states);
+          if (first) { first = false; resolve(); }
+        }, function (err) {
+          console.warn('checklist snapshot:', err);
+          db.collection('groups').doc(userGroup).collection('checklist').get().then(function (snap) {
+            const states = {};
+            snap.forEach(doc => { states[doc.id] = doc.data(); });
+            applyStates(states);
+          }).catch(function () {}).then(resolve);
+        });
+      });
     } catch (e) {
       console.warn('Could not load checkbox states:', e);
     }
@@ -422,6 +449,8 @@
       }
 
       // Load saved states
+      window.CFDChecklist.ctx = { user: user, group: userGroup, cid: pageCid, db: db };
+      document.dispatchEvent(new CustomEvent('cfd-checklist-ready', { detail: window.CFDChecklist.ctx }));
       await loadCheckboxStates();
     } else {
       if (userEl) {
@@ -429,6 +458,8 @@
         userEl.style.color = '';
       }
       if (saveBtn) saveBtn.style.display = 'none';
+      window.CFDChecklist.ctx = { user: null, group: null, cid: pageCid, db: db };
+      document.dispatchEvent(new CustomEvent('cfd-checklist-ready', { detail: window.CFDChecklist.ctx }));
     }
   });
 

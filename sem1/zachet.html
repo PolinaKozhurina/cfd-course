@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru" data-course="sem1">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Зачёт — программный комплекс, чек-лист группы</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf8f4;--surface:#f5f0e8;--surface2:#ede6da;--border:#d9cfc0;--text:#2c2419;--text2:#6b5d4f;--text3:#9a8d7e;--accent:#b44a2d;--accent2:#1a6b5a;--green:#1a6b5a;--red:#c44;--orange:#854f0b;--cyan:#3a5ba0;--card:#fff}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Source Serif 4',Georgia,serif;background:var(--bg);color:var(--text);line-height:1.6;padding:1.5rem 2rem 4rem;max-width:1400px;margin:0 auto}
+h1{font-family:'Playfair Display',serif;font-size:2.1rem;font-weight:900;color:var(--accent);margin:.6rem 0 .3rem}
+h2{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:700;color:var(--accent);margin:2.4rem 0 .9rem;padding-bottom:.45rem;border-bottom:2px solid var(--border)}
+h3{font-family:'Playfair Display',serif;font-size:1.12rem;font-weight:700;color:var(--cyan);margin:1.3rem 0 .6rem}
+p{margin:.45rem 0;text-align:justify;hyphens:auto}
+ol,ul{margin:.4rem 0 .6rem 1.5rem}
+li{margin:.2rem 0}
+a{color:var(--cyan)}
+.subtitle{color:var(--text2);font-size:1.05rem;margin-bottom:1.2rem}
+.block{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin:1.2rem 0;overflow-x:auto}
+.block.opt{background:transparent;border-style:dashed}
+.block-header{display:flex;align-items:center;gap:.75rem;margin-bottom:.6rem;flex-wrap:wrap}
+.block-num{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:900;font-size:.85rem;min-width:2rem;height:2rem;padding:0 .4rem;border-radius:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.block.opt .block-num{background:var(--text3)}
+.block-header h3{margin:0}
+.kind{font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:10px;border:1px solid}
+.kind.req{color:var(--accent);border-color:var(--accent)}
+.kind.opt{color:var(--text3);border-color:var(--text3)}
+table{width:100%;border-collapse:collapse;margin:.6rem 0;font-size:.84rem}
+th{background:var(--surface2);color:var(--accent);font-weight:700;text-align:left;padding:7px 9px;border:1px solid var(--border)}
+td{padding:6px 9px;border:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
+.cl td{background:var(--card)}
+.cl td.n{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--text2);white-space:nowrap;width:2.6rem}
+.cl td.lbl{font-weight:600;width:16%}
+.cl td.how{width:30%}
+.check-cell{text-align:center;width:40px}
+input[type=checkbox]{width:18px;height:18px;accent-color:#1a6b5a;cursor:pointer}
+.tag{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:.72rem;background:rgba(180,74,45,.10);padding:1px 5px;border-radius:3px;border:1px solid rgba(180,74,45,.25);display:inline-block;margin:1px 2px 1px 0;white-space:nowrap}
+.file{color:var(--cyan);font-family:'JetBrains Mono',monospace;font-size:.74rem;background:rgba(58,91,160,.08);padding:1px 5px;border-radius:3px;display:inline-block;margin:1px 2px 1px 0}
+.chk{font-size:.76rem;color:var(--text2);display:block;margin-top:2px}
+.auto-cell{width:74px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:.72rem;cursor:pointer;white-space:nowrap}
+.auto-cell.none{cursor:default;color:var(--text3)}
+.st{display:inline-block;padding:2px 7px;border-radius:9px;font-weight:700}
+.st.pass{background:#d8efe6;color:#1a6b5a}
+.st.part{background:#fbecd3;color:#854f0b}
+.st.fail{background:#f6dada;color:#a33}
+.st.wait{background:var(--surface2);color:var(--text3)}
+tr.notes td{background:var(--surface)!important;font-family:'JetBrains Mono',monospace;font-size:.72rem;line-height:1.5;color:var(--text2);white-space:pre-wrap}
+.tip{background:rgba(26,107,90,.08);border-left:3px solid var(--green);padding:.7rem 1rem;margin:.8rem 0;border-radius:0 8px 8px 0;font-size:.92rem}
+.warning{background:rgba(204,68,68,.08);border-left:3px solid var(--red);padding:.7rem 1rem;margin:.8rem 0;border-radius:0 8px 8px 0;font-size:.92rem}
+pre,.tree{background:var(--surface);border:1px solid var(--border);padding:.8rem 1.1rem;border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.76rem;line-height:1.6;white-space:pre;overflow-x:auto;margin:.7rem 0}
+code{font-family:'JetBrains Mono',monospace;font-size:.82em;background:var(--surface2);padding:1px 4px;border-radius:3px}
+.cmt{color:var(--text3)}
+.panel{background:var(--card);border:2px solid var(--accent2);border-radius:12px;padding:1rem 1.3rem;margin:1rem 0}
+.panel h3{margin-top:0;color:var(--accent2)}
+.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:.45rem 0}
+.row input[type=text]{flex:1;min-width:260px;font-family:'JetBrains Mono',monospace;font-size:.82rem;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)}
+.btn{font-family:'Source Serif 4',serif;font-weight:600;font-size:.88rem;padding:7px 16px;border-radius:6px;border:1px solid var(--accent2);background:var(--accent2);color:#fff;cursor:pointer}
+.btn.sec{background:transparent;color:var(--accent2)}
+.btn:disabled{opacity:.55;cursor:default}
+#acStatus{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text2)}
+#acSummary{font-size:.9rem;margin-top:.4rem}
+.toc{columns:2;column-gap:2rem;font-size:.92rem;margin:.6rem 0 0 1.2rem}
+.toc li{break-inside:avoid}
+td.mono{white-space:nowrap}
+.mono{font-family:'JetBrains Mono',monospace;font-size:.8rem}
+.small{font-size:.85rem;color:var(--text2)}
+@media(max-width:800px){body{padding:1rem}.toc{columns:1}.cl td.how{width:auto}}
+@media print{.panel,#checklist-progress,#cp-messages{display:none}.block{break-inside:avoid}}
+</style>
+<script>
+window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]']] }, options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+</head>
+<body>
+<script src="../js/nav.js"></script>
+
+<h1>Зачёт. Программный комплекс и чек-лист группы</h1>
+<p class="subtitle">Разностные методы решения задач математической физики · 7 семестр, осень 2026 · <b>зачёт 22 декабря 2026 г.</b> · работа в рабочих группах</p>
+
+<div class="panel" id="repoPanel">
+  <h3>Репозиторий группы и автопроверка</h3>
+  <div id="acWho" class="small">Войдите на сайт, чтобы видеть чек-лист своей группы.</div>
+  <div class="row">
+    <input type="text" id="acRepo" placeholder="https://github.com/владелец/репозиторий">
+    <button class="btn sec" id="acSave" onclick="ZachetPage.saveRepo()">Сохранить ссылку</button>
+    <button class="btn" id="acRun" onclick="ZachetPage.runCheck()">▶ Проверить репозиторий</button>
+  </div>
+  <div id="acStatus"></div>
+  <div id="acSummary"></div>
+</div>
+
+<h2>Содержание</h2>
+<ol class="toc">
+  <li><a href="#rules">Как проходит зачёт</a></li>
+  <li><a href="#howto">Как сдавать: пошагово</a></li>
+  <li><a href="#tree">Структура репозитория</a></li>
+  <li><a href="#ini">Входной файл</a></li>
+  <li><a href="#csv">Сводная таблица results/table.csv</a></li>
+  <li><a href="#tests">Модельные задачи</a></li>
+  <li><a href="#required">Чек-лист: обязательная часть</a></li>
+  <li><a href="#optional">Чек-лист: дополнительные пункты</a></li>
+  <li><a href="#markers">Список маркеров</a></li>
+  <li><a href="zachet-hw.html">Домашние задания к зачёту</a></li>
+</ol>
+
+<h2 id="rules">Как проходит зачёт</h2>
+<p><b>Зачёт — 22 декабря 2026 г.</b> К этому дню в репозитории группы должны быть код, таблица, рисунки, отчёты ДЗ и конспекты; на зачёте проходит защита. Зачёт сдаётся рабочей группой. Группа разрабатывает один <b>программный комплекс</b> на C++ (стандарт не ниже C++17), в котором реализованы все методы, пройденные в семестре. Комплекс продолжает проект, начатый в практике к §15 (точный решатель задачи Римана и архитектура комплекса) и в задании к §15а (схемы Годунова, Годунова — Колгана и ГКР).</p>
+<ol>
+  <li><b>Обязательная часть</b> — разделы 1–8 чек-листа. Зачёт ставится, когда выполнены все её пункты и каждый пункт подтверждён преподавателем на защите.</li>
+  <li><b>Дополнительные пункты</b> — разделы 9–15. Группа выбирает их сама; выполненные пункты учитываются при выставлении итоговой оценки.</li>
+  <li>Чек-лист <b>общий для группы</b>: отметку ставит любой участник, и она сразу появляется у остальных участников и у преподавателя. Отметка группы означает «пункт готов к проверке». Подтверждение преподавателя выделяет ячейку зелёным цветом.</li>
+  <li><b>Автопроверка</b> читает репозиторий по ссылке и проверяет маркеры в коде, наличие файлов и числа в сводной таблице по эталонным значениям из лекций. Её результат виден в столбце «Авто» и у преподавателя. Автопроверка показывает, что пункт оформлен, но не заменяет защиту.</li>
+  <li><b>Защита.</b> Каждый участник объясняет любой пункт обязательной части, а не только написанные им модули, и по просьбе преподавателя вносит в код небольшое изменение с повторным расчётом.</li>
+  <li><b>Самостоятельность.</b> Код всех групп попарно сравнивается автоматически. Если сходство с кодом другой группы высокое, соответствующие модули защищаются построчно. Пункт с кодом, заимствованным без ссылки на источник, не засчитывается. Готовые библиотеки численных методов не используются; допускаются библиотеки ввода-вывода, тестирования и построения графиков.</li>
+  <li><b>Конспект лекций</b> §1–§26 есть у каждого участника и лежит в репозитории (пункт 8.1).</li>
+  <li><b>Домашние задания к зачёту</b> — схемы ENO-3, WENO-5, предельная реконструкция Семёнова и схема Мак-Кормака — выдаются в профиле как групповые задания. Условия и модельные задачи — на странице <a href="zachet-hw.html">«Домашние задания к зачёту»</a>; их результаты входят в обязательную часть (раздел 7).</li>
+</ol>
+
+<h2 id="howto">Как сдавать: пошагово</h2>
+<ol>
+  <li><b>Репозиторий.</b> Один публичный репозиторий GitHub на группу; все участники добавлены в него (Settings → Collaborators) и делают коммиты под своими учётными записями. Если репозиторий уже создан для практики к §15, работа продолжается в нём. Если комплекс лежит в подпапке, укажите ссылку вида <code>https://github.com/user/repo/tree/main/complex</code>.</li>
+  <li><b>Ссылка.</b> Вставьте ссылку в поле «Репозиторий группы» вверху страницы и нажмите «Сохранить ссылку». Ссылка общая для группы, её видит преподаватель; её же можно изменить в профиле.</li>
+  <li><b>Структура.</b> Разложите файлы так, как показано в разделе <a href="#tree">«Структура репозитория»</a>. Автопроверка ищет файлы по этим путям.</li>
+  <li><b>Маркеры.</b> Перед функцией или блоком кода, который реализует пункт, поставьте комментарий <code>// CHECK: ИМЯ</code> (в Python — <code># CHECK: ИМЯ</code>). Имена маркеров указаны в столбце «Автопроверка» и собраны в <a href="#markers">списке маркеров</a>. Каждый маркер ставится в одном месте, непосредственно перед кодом, к которому относится.</li>
+  <li><b>Расчёты.</b> Команда <code>scripts/run_all.sh</code> выполняет все расчёты обязательной части, записывает строки в <code>results/table.csv</code> и строит рисунки в <code>results/</code>. Таблица и рисунки хранятся в репозитории; большие поля решения в репозиторий не кладутся.</li>
+  <li><b>Проверка.</b> После <code>git push</code> нажмите «Проверить репозиторий». Читается последний коммит ветки по умолчанию; результат по каждому пункту появляется в столбце «Авто», щелчок по ячейке показывает подробности: где найден маркер, каких строк таблицы или файлов не хватает, какие числа вышли за допуск.</li>
+  <li><b>Отметка.</b> Поставьте галочку в столбце «✓», когда пункт готов к защите. Преподаватель видит отметки и результаты автопроверки сразу.</li>
+  <li><b>Домашние задания.</b> Отчёты в PDF кладутся в папку <code>hw/</code> репозитория и загружаются одним участником в карточку соответствующего задания в профиле.</li>
+</ol>
+<div class="tip">Автопроверка выполняется в браузере и не требует установки программ. Она обращается к GitHub без авторизации, поэтому её можно запускать не чаще примерно 15 раз в час с одного адреса. Закрытый репозиторий автопроверка прочитать не может.</div>
+
+<h2 id="tree">Структура репозитория</h2>
+<div class="tree">./                                   <span class="cmt">← корень репозитория (или подпапка из ссылки)</span>
+├── README.md                        <span class="cmt">← состав группы, кто что сделал; сборка, расчёты и графики — по одной команде</span>
+├── CMakeLists.txt
+├── include/   src/                  <span class="cmt">← код комплекса</span>
+│   ├── eos/                         <span class="cmt">   уравнение состояния, переход примитивные ↔ консервативные</span>
+│   ├── riemann/                     <span class="cmt">   exact, roe, osher, hll, hllc + общий интерфейс и выбор по имени</span>
+│   ├── recon/                       <span class="cmt">   ограничители, ГК, предельная реконструкция, ENO-3, WENO-5</span>
+│   ├── schemes/                     <span class="cmt">   линейный перенос, «крест», Годунов, ГК, ГКР, Мак-Кормак</span>
+│   ├── time/                        <span class="cmt">   шаг по времени, Рунге — Кутта 3</span>
+│   ├── grid/  bc/  io/              <span class="cmt">   сетка и фиктивные ячейки, граничные условия, ввод-вывод</span>
+│   └── main.cpp
+├── inputs/                          <span class="cmt">← входные файлы: sod.ini, toro1.ini … toro5.ini, smooth.ini, lin_sine.ini, …</span>
+├── tests/                           <span class="cmt">← ctest: тесты решателей и законов сохранения</span>
+├── scripts/
+│   ├── run_all.sh                   <span class="cmt">← все расчёты обязательной части + таблица + рисунки</span>
+│   ├── plots.py                     <span class="cmt">← построение рисунков по выходным файлам</span>
+│   └── cluster/submit.sh            <span class="cmt">← (дополнительно) постановка в очередь расчёта и обработки</span>
+├── results/
+│   ├── table.csv                    <span class="cmt">← СВОДНАЯ ТАБЛИЦА: по ней работает автопроверка</span>
+│   ├── linear/   cross/   riemann/  <span class="cmt">← рисунки по разделам 2–4</span>
+│   ├── sod/      toro/    smooth/   <span class="cmt">← рисунки по разделу 6</span>
+│   ├── hw/eno3/  hw/weno5/  hw/semenov/  hw/maccormack/
+│   └── compare/                     <span class="cmt">← work_precision_smooth.png, work_precision_sod.png, machine.txt, conclusions.md</span>
+├── hw/                              <span class="cmt">← отчёты ДЗ к зачёту: eno3.pdf, weno5.pdf, semenov.pdf, maccormack.pdf</span>
+└── docs/konspekt/                   <span class="cmt">← конспекты лекций: Фамилия.pdf у каждого участника</span></div>
+
+<h2 id="ini">Входной файл</h2>
+<p>Расчёт полностью определяется входным файлом; перекомпиляция для смены схемы, решателя, сетки или задачи не требуется. Формат — строки <code>ключ = значение</code>, комментарий начинается с <code>#</code>. Ключи, обязательные для пункта 1.3, выделены; остальные относятся к дополнительным пунктам 9.1–9.4 и 10.1.</p>
+<pre><span class="cmt"># inputs/sod.ini — задача Сода, схема ГКР с решателем HLLC</span>
+<b>test</b>          = sod            <span class="cmt"># имя модельной задачи (таблица ниже) или custom</span>
+<b>scheme</b>        = gkr            <span class="cmt"># godunov | gk | gkr | semenov | eno3 | weno5 | maccormack | cross_q12 | upwind | tvd_minmod | …</span>
+<b>flux</b>          = hllc           <span class="cmt"># exact | roe | osher | hll | hllc | none</span>
+<b>N</b>             = 200            <span class="cmt"># число ячеек</span>
+<b>cfl</b>           = 0.8            <span class="cmt"># число Куранта</span>
+<b>t_end</b>         = 0.2
+<b>gamma</b>         = 1.4
+<b>bc_left</b>       = transmissive   <span class="cmt"># transmissive | reflective | periodic</span>
+<b>bc_right</b>      = transmissive
+xmin          = 0
+xmax          = 1
+x0            = 0.5            <span class="cmt"># положение разрыва для test = custom</span>
+left          = 1.0  0.0  1.0  <span class="cmt"># ρ u p слева   (для test = custom)</span>
+right         = 0.125 0.0 0.1  <span class="cmt"># ρ u p справа  (для test = custom)</span>
+recon         = minmod         <span class="cmt"># none | minmod | vanleer | superbee | mc | semenov | semenov_sim | eno3 | weno5</span>
+limiter       = minmod
+time          = euler          <span class="cmt"># euler | rk3</span>
+kappa         = 1              <span class="cmt"># коэффициент вязкости схемы Мак-Кормака (23.17)</span>
+output_times  = 0.1 0.2
+output_format = csv            <span class="cmt"># csv | vtk | hdf5</span>
+output_dir    = out/sod_gkr_hllc_N200
+checkpoint_every = 500         <span class="cmt"># шагов между контрольными точками, 0 — не писать</span></pre>
+<p>Программа проверяет входной файл до начала расчёта: неизвестный ключ, пропущенный обязательный ключ, недопустимое значение (например, \(N\le 0\) или неизвестное имя схемы) приводят к сообщению с именем ключа и номером строки и к остановке.</p>
+
+<h2 id="csv">Сводная таблица <code>results/table.csv</code></h2>
+<p>Каждый расчёт добавляет в таблицу одну строку. Разделитель — запятая, первая строка — заголовок; порядок столбцов произвольный, лишние столбцы допускаются. Имена схем, решателей и задач берутся строго из словарей ниже: по ним автопроверка находит нужные строки.</p>
+<table>
+<tr><th>Столбец</th><th>Содержание</th></tr>
+<tr><td class="mono">scheme</td><td>имя схемы (словарь ниже)</td></tr>
+<tr><td class="mono">flux</td><td>имя решателя задачи Римана; <code>none</code> для схем без решателя («крест», Мак-Кормак, линейные схемы)</td></tr>
+<tr><td class="mono">test</td><td>имя модельной задачи (раздел <a href="#tests">«Модельные задачи»</a>)</td></tr>
+<tr><td class="mono">N, CFL, t_end</td><td>число ячеек, число Куранта, момент окончания расчёта</td></tr>
+<tr><td class="mono">L1</td><td>погрешность в норме \(L_1\): \(\|e\|_1=\Delta x\sum_i|\bar\rho_i-\bar\rho_i^{*}|\), где \(\bar\rho_i^{*}\) — точное среднее по ячейке (квадратура не менее чем по 5 точкам). Для газовой динамики — по плотности, для уравнений переноса и Хопфа — по \(u\)</td></tr>
+<tr><td class="mono">Linf</td><td>погрешность в норме \(C\): \(\max_i|\bar\rho_i-\bar\rho_i^{*}|\); для задачи <code>recon_sin</code> — погрешность реконструкции \(\max|p(x)-u(x)|\) по ячейкам, не содержащим экстремумов</td></tr>
+<tr><td class="mono">cpu_s</td><td>время цикла по времени в секундах без ввода-вывода; один поток, сборка Release; характеристики машины — в <code>results/compare/machine.txt</code></td></tr>
+<tr><td class="mono">steps</td><td>число шагов по времени</td></tr>
+<tr><td class="mono">TV_growth</td><td>наибольший за расчёт прирост полной вариации \(\max_n\bigl(TV(u^{n+1})-TV(u^n)\bigr)\) для задач переноса; для остальных задач можно оставить пустым</td></tr>
+</table>
+<pre>scheme,flux,test,N,CFL,t_end,L1,Linf,cpu_s,steps,TV_growth
+weno5,hllc,toro1,100,0.4,0.2,4.91e-03,1.62e-01,0.0213,121,
+maccormack,none,sod,200,0.8,0.2,4.30e-03,2.01e-01,0.0040,96,
+semenov_sim,none,adv_step,100,0.5,5,3.62e-02,4.40e-01,0.0019,1000,-1.1e-16</pre>
+<div id="vocab"></div>
+
+<h2 id="tests">Модельные задачи</h2>
+<p>Параметры совпадают с расчётами в лекциях, поэтому полученные числа сравниваются с таблицами §15б, §21–§23. Граничные условия для задач Римана — свободный выход (transmissive), для гладких задач и задач переноса — периодические. Нумерация тестов Торо такая же, как в §22.9; она отличается от нумерации в практике к §15.</p>
+<table>
+<tr><th>test</th><th>Уравнение и начальные данные</th><th>Расчёт</th><th>Где в лекциях</th></tr>
+<tr><td class="mono">lin_sine</td><td>\(u_t+u_x=0\), \(u_0=\sin2\pi x\), \(x\in[0,1]\)</td><td>\(t=1\); \(N=20,40,\dots,320\); \(C=0{,}5\) (Мак-Кормак — \(C=0{,}8\))</td><td>§5, §10, §23.14</td></tr>
+<tr><td class="mono">adv_step<br>adv_sin2</td><td>\(u_t+u_x=0\); \(u_0=1\) при \(0{,}1&lt;x&lt;0{,}3\), \(u_0=\sin^2\frac{\pi(x-0{,}45)}{0{,}5}\) при \(0{,}45&lt;x&lt;0{,}95\), иначе 0. Один расчёт; <code>adv_step</code> — погрешность по \(x&lt;0{,}4\), <code>adv_sin2</code> — по \(x&gt;0{,}4\)</td><td>пять периодов, \(t=5\); \(N=100,\,400\); \(C=0{,}5\)</td><td>§10, §15б.13</td></tr>
+<tr><td class="mono">recon_sin</td><td>только реконструкция: точные средние \(u=\sin2\pi x\); \(\max|p(x)-u(x)|\) по ячейкам без экстремумов (в столбец Linf)</td><td>\(N=32,64,128,256\)</td><td>§15б.11</td></tr>
+<tr><td class="mono">hopf</td><td>\(u_t+(u^2/2)_x=0\), \(u_0=0{,}5+0{,}25\sin2\pi x\); точное решение \(u=u_0(x-ut)\) методом Ньютона</td><td>\(t=0{,}4\) (до образования разрыва); \(N=20,\dots,320\); \(C=0{,}8\)</td><td>§23.14</td></tr>
+<tr><td class="mono">smooth</td><td>уравнения Эйлера: \(\rho=1+0{,}2\sin2\pi x\), \(u=1\), \(p=1\); точное \(\rho=1+0{,}2\sin2\pi(x-t)\)</td><td>\(t=1\); \(N=20,40,80,160\) (320); \(C=0{,}4\); для WENO-5 \(\Delta t=0{,}4\,\Delta x^{5/3}/\max(|u|+c)\)</td><td>§22.8</td></tr>
+<tr><td class="mono">sod</td><td>\((\rho,u,p)=(1;\,0;\,1)\) при \(x&lt;0{,}5\), \((0{,}125;\,0;\,0{,}1)\) при \(x&gt;0{,}5\)</td><td>\(t=0{,}2\); \(N=50,\dots,800\)</td><td>§15, §23.16</td></tr>
+<tr><td class="mono">toro1</td><td>\((1;\,0{,}75;\,1)\ |\ (0{,}125;\,0;\,0{,}1)\), \(x_0=0{,}3\): звуковая точка в волне разрежения</td><td>\(t=0{,}2\)</td><td rowspan="5">§22.9, §23.17</td></tr>
+<tr><td class="mono">toro2</td><td>\((1;\,-2;\,0{,}4)\ |\ (1;\,2;\,0{,}4)\), \(x_0=0{,}5\): почти вакуум в центре</td><td>\(t=0{,}15\)</td></tr>
+<tr><td class="mono">toro3</td><td>\((1;\,0;\,1000)\ |\ (1;\,0;\,0{,}01)\), \(x_0=0{,}5\): сильная ударная волна</td><td>\(t=0{,}012\)</td></tr>
+<tr><td class="mono">toro4</td><td>\((5{,}99924;\,19{,}5975;\,460{,}894)\ |\ (5{,}99242;\,-6{,}19633;\,46{,}095)\), \(x_0=0{,}4\): столкновение потоков</td><td>\(t=0{,}035\)</td></tr>
+<tr><td class="mono">toro5</td><td>\((1;\,-19{,}59745;\,1000)\ |\ (1;\,-19{,}59745;\,0{,}01)\), \(x_0=0{,}8\): неподвижный контактный разрыв</td><td>\(t=0{,}012\)</td></tr>
+</table>
+<p>Во всех задачах \(\gamma=1{,}4\). Число Куранта для задач Римана выбирается в пределах устойчивости схемы и записывается в таблицу; ориентиры: Годунов 0,9; ГКР 0,8; Годунов — Колган и схема с предельной реконструкцией 0,4; ENO-3 и WENO-5 0,4; Мак-Кормак 0,8 (тест 2 — 0,2, тест 3 — 0,4). Схема «крест» считает задачи Сода и Торо 3 в массовых координатах; погрешность вычисляется после перехода к переменным Эйлера.</p>
+<p><b>Время и погрешность.</b> Сравнение схем выполняется двумя способами: при одинаковом \(N\) сравниваются погрешности; при одинаковом времени счёта сравниваются погрешности, достигнутые каждой схемой. Второе сравнение изображается диаграммой «погрешность — время»: по горизонтали время cpu_s, по вертикали \(\|e\|_1\), обе оси логарифмические, каждая схема — ломаная по сеткам \(N\). Схема, ломаная которой лежит ниже, достигает заданной точности быстрее.</p>
+
+<h2 id="required">Чек-лист: обязательная часть</h2>
+<p class="small">Столбцы: «Автопроверка» — что ищет автопроверка (маркер в коде, файл, строка таблицы, число с допуском); «✓» — отметка группы; «Авто» — результат последней автопроверки (щелчок — подробности).</p>
+<div id="reqBlocks"></div>
+
+<h2 id="optional">Чек-лист: дополнительные пункты</h2>
+<p>Пункты выполняются по выбору группы. Они составлены по опыту зачёта весеннего семестра и описывают то, что делает комплекс пригодным для настоящих расчётов: управление расчётом через входной файл, контрольные точки, работу на кластере, автоматическую обработку результатов, анализ программы и параллельный счёт.</p>
+<div id="optBlocks"></div>
+
+<h2 id="markers">Список маркеров</h2>
+<p class="small">Скопируйте в код те маркеры, которые относятся к выполненным пунктам. Маркер ставится в строке комментария непосредственно перед функцией или блоком.</p>
+<pre id="markerList"></pre>
+
+<p style="text-align:center;color:var(--text2);margin-top:3rem;font-size:.85rem">Разностные методы решения задач математической физики · зачёт по программному комплексу · 22 декабря 2026 г.</p>
+
+<script src="../js/zachet-spec.js?v=20261215"></script>
+<script src="../js/repo-check.js?v=20261215"></script>
+<script>
+// ===== Построение таблиц чек-листа по js/zachet-spec.js =====
+(function () {
+  var spec = window.CFD_ZACHET_SPEC.sem1;
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmt(x) { return (Math.abs(x) >= 1e-3 && Math.abs(x) < 1e4) || x === 0 ? String(x).replace('.', ',') : x.toExponential(1).replace('.', ','); }
+  function wt(w) { var a = []; for (var k in w) a.push(k + '=' + w[k]); return a.join(', '); }
+  function describe(c) {
+    switch (c.type) {
+      case 'cols': return 'столбцы: ' + c.cols.join(', ');
+      case 'rows': {
+        var parts = [];
+        for (var k in c.need) parts.push(k + ' ∈ {' + c.need[k].join(', ') + '}');
+        return 'строки ' + (c.where && Object.keys(c.where).length ? wt(c.where) + ', ' : '') + parts.join(' × ');
+      }
+      case 'value': return wt(c.where) + ': ' + c.field + (c.max != null ? ' ≤ ' + fmt(c.max) : '') + (c.min != null ? ' ≥ ' + fmt(c.min) : '');
+      case 'order': return 'порядок ' + c.where.scheme + ', ' + c.where.test + ' ≥ ' + String(c.min).replace('.', ',');
+      case 'keys': return c.file + ': ключи ' + c.keys.join(', ');
+      case 'kv': return c.file + ': ' + c.key + (c.max != null ? ' ≤ ' + c.max : '') + (c.min != null ? ' ≥ ' + c.min : '');
+      case 'grep': return c.files + ': ' + c.re.replace(/\\s\*/g, '').replace(/\\/g, '');
+      case 'count': return c.files + ': ' + (c.min === 'members' ? 'по файлу на участника' : 'не меньше ' + c.min);
+      case 'colpos': return c.field + ' > 0 во всех строках';
+    }
+    return c.type;
+  }
+  function block(b) {
+    var h = '<div class="block' + (b.req ? '' : ' opt') + '" id="blk-' + b.id + '"><div class="block-header"><div class="block-num">' + b.num + '</div><h3>' + esc(b.title) + '</h3>' +
+      '<span class="kind ' + (b.req ? 'req">обязательно' : 'opt">дополнительно') + '</span></div>';
+    if (b.hw) h += '<p class="small">Условия, модельные задачи и требования к отчётам — на странице <a href="zachet-hw.html">«Домашние задания к зачёту»</a>. Задания выдаются в профиле как групповые.</p>';
+    h += '<table class="cl"><tr><th>#</th><th>Пункт</th><th>Что должно получиться</th><th>Автопроверка</th><th class="check-cell">✓</th><th>Авто</th></tr>';
+    b.items.forEach(function (it) {
+      var a = it.auto || {}, ac = [];
+      (a.markers || []).forEach(function (m) { ac.push('<span class="tag">CHECK: ' + m + '</span>'); });
+      (a.files || []).forEach(function (f, i) { ac.push((a.anyFile && i ? 'или ' : '') + '<span class="file">' + esc(f) + '</span>'); });
+      (a.checks || []).forEach(function (c) { ac.push('<span class="chk">' + esc(describe(c)) + '</span>'); });
+      if (a.authors) ac.push('<span class="chk">авторы коммитов (по числу участников)</span>');
+      var res = esc(it.result) + (it.hwAnchor ? ' · <a href="zachet-hw.html#' + it.hwAnchor + '">условие</a>' : '');
+      h += '<tr data-row="' + it.id + '"><td class="n">' + it.n + '</td><td class="lbl">' + esc(it.label) + '</td><td>' + res + '</td><td class="how">' +
+        (ac.length ? ac.join(' ') : '<span class="small">проверяется на защите</span>') + '</td>' +
+        '<td class="check-cell"><input type="checkbox" data-item="' + it.id + '"' + (b.req ? ' data-req="1"' : '') + '></td>' +
+        '<td class="auto-cell' + (it.auto ? '' : ' none') + '" id="auto-' + it.id + '" onclick="ZachetPage.toggleNotes(\'' + it.id + '\')">' + (it.auto ? '<span class="st wait">—</span>' : '—') + '</td></tr>';
+    });
+    return h + '</table></div>';
+  }
+  document.getElementById('reqBlocks').innerHTML = spec.blocks.filter(function (b) { return b.req; }).map(block).join('');
+  document.getElementById('optBlocks').innerHTML = spec.blocks.filter(function (b) { return !b.req; }).map(block).join('');
+
+  // словари имён
+  var v = spec.vocab, vh = '<table><tr><th style="width:18%">Словарь</th><th>Имена</th></tr>';
+  [['scheme', 'Схемы'], ['flux', 'Решатели (flux)'], ['test', 'Задачи (test)']].forEach(function (p) {
+    vh += '<tr><td>' + p[1] + '</td><td>' + Object.keys(v[p[0]]).map(function (k) { return '<code>' + k + '</code> — ' + esc(v[p[0]][k]); }).join('; ') + '</td></tr>';
+  });
+  document.getElementById('vocab').innerHTML = vh + '</table>';
+
+  // список маркеров
+  var ml = [];
+  spec.items.forEach(function (it) {
+    ((it.auto && it.auto.markers) || []).forEach(function (m) { ml.push('// CHECK: ' + (m + '                    ').slice(0, 20) + ' — ' + it.n + ' ' + it.label); });
+  });
+  document.getElementById('markerList').textContent = ml.join('\n');
+})();
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="../js/firebase-config.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/checklist-sync.js?v=20261215"></script>
+<script>
+// ===== Панель репозитория и автопроверки =====
+window.ZachetPage = (function () {
+  var spec = window.CFD_ZACHET_SPEC.sem1;
+  var ctx = null, members = [], lastDoc = null, open = {};
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function status(t) { $('acStatus').textContent = t || ''; }
+
+  function paint(doc) {
+    lastDoc = doc;
+    spec.items.forEach(function (it) {
+      var cell = $('auto-' + it.id);
+      if (!cell || !it.auto) return;
+      var r = doc && doc.items && doc.items[it.id];
+      if (!r) { cell.innerHTML = '<span class="st wait">—</span>'; return; }
+      var txt = r.s === 'pass' ? '✓' : r.s === 'part' ? r.ok + '/' + r.n : '✗';
+      cell.innerHTML = '<span class="st ' + r.s + '" title="щелчок — подробности">' + txt + '</span>';
+      if (open[it.id]) showNotes(it.id);
+    });
+    if (doc && doc.summary) {
+      var s = doc.summary, when = doc.at ? new Date(doc.at).toLocaleString('ru', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      $('acSummary').innerHTML = 'Последняя автопроверка: <b>' + when + '</b>' + (doc.by ? ' (' + esc(doc.by) + ')' : '') +
+        ' · коммит <span class="mono">' + esc((doc.sha || '').slice(0, 7)) + '</span>' +
+        ' · обязательные пункты: <b>' + s.reqPass + ' / ' + s.reqTotal + '</b> · дополнительные: <b>' + s.optPass + ' / ' + s.optTotal + '</b>' +
+        ' · маркеров найдено: ' + s.markers;
+    }
+  }
+  function showNotes(id) {
+    var row = document.querySelector('tr[data-row="' + id + '"]');
+    if (!row) return;
+    var nx = row.nextElementSibling;
+    if (nx && nx.classList.contains('notes')) nx.remove();
+    var r = lastDoc && lastDoc.items && lastDoc.items[id];
+    var tr = document.createElement('tr');
+    tr.className = 'notes';
+    tr.innerHTML = '<td colspan="6">' + esc(r ? r.notes.join('\n') : 'Автопроверка ещё не запускалась.') + '</td>';
+    row.parentNode.insertBefore(tr, row.nextSibling);
+  }
+  function toggleNotes(id) {
+    var it = spec.byId[id];
+    if (!it || !it.auto) return;
+    var row = document.querySelector('tr[data-row="' + id + '"]');
+    var nx = row && row.nextElementSibling;
+    if (nx && nx.classList.contains('notes')) { nx.remove(); open[id] = false; return; }
+    open[id] = true; showNotes(id);
+  }
+
+  document.addEventListener('cfd-checklist-ready', async function (e) {
+    ctx = e.detail;
+    if (!ctx.user) { $('acWho').textContent = 'Войдите на сайт, чтобы видеть чек-лист своей группы.'; return; }
+    if (!ctx.group || ctx.group.indexOf('sem1_') !== 0) {
+      $('acWho').innerHTML = 'Вы не состоите в рабочей группе курса. Создайте группу или присоединитесь к ней по коду в <a href="../profile.html">профиле</a>.';
+      return;
+    }
+    var db = ctx.db;
+    var raw = ctx.group.substring(5);
+    try {
+      var ms = await db.collection('users').where('courseGroups.sem1', '==', raw).get();
+      members = [];
+      ms.forEach(function (d) { members.push(d.data().fio || d.data().email); });
+    } catch (err) {}
+    $('acWho').innerHTML = 'Группа <b>' + raw.replace('group_', '') + '</b>' + (members.length ? ' · ' + esc(members.join(', ')) : '');
+    db.collection('groups').doc(ctx.group).onSnapshot(function (d) {
+      var url = d.exists ? (d.data().repoUrl || '') : '';
+      if (document.activeElement !== $('acRepo')) $('acRepo').value = url;
+    }, function () {});
+    db.collection('groups').doc(ctx.group).collection('checklist').doc('_autocheck').onSnapshot(function (d) {
+      if (d.exists) paint(d.data());
+    }, function () {});
+  });
+
+  async function saveRepo() {
+    if (!ctx || !ctx.group) { alert('Сначала войдите и вступите в рабочую группу курса.'); return; }
+    var url = $('acRepo').value.trim();
+    if (url && !CFDRepoCheck.parseGhUrl(url)) { alert('Ссылка должна иметь вид https://github.com/владелец/репозиторий'); return; }
+    try {
+      await ctx.db.collection('groups').doc(ctx.group).update({ repoUrl: url, repoUpdatedBy: ctx.user.email });
+      status('Ссылка сохранена.');
+    } catch (e) { alert('Не удалось сохранить: ' + e.message); }
+  }
+
+  async function runCheck() {
+    var url = $('acRepo').value.trim();
+    if (!url) { alert('Укажите ссылку на репозиторий.'); return; }
+    var btn = $('acRun'); btn.disabled = true;
+    try {
+      var res = await CFDRepoCheck.run(url, spec, { members: members.length, onProgress: status });
+      var doc = CFDRepoCheck.toDoc(res);
+      doc.by = ctx && ctx.user ? ctx.user.email : '';
+      paint(doc);
+      status('Готово: ' + res.files + ' файлов, кода ' + res.codeFiles.length + (res.truncated ? ' (список файлов GitHub обрезан — слишком большой репозиторий)' : '') + '.');
+      if (ctx && ctx.group && ctx.user && ctx.user.emailVerified !== false) {
+        await ctx.db.collection('groups').doc(ctx.group).collection('checklist').doc('_autocheck').set(doc);
+      }
+    } catch (e) {
+      status('Ошибка: ' + e.message);
+    } finally { btn.disabled = false; }
+  }
+
+  return { saveRepo: saveRepo, runCheck: runCheck, toggleNotes: toggleNotes };
+})();
+</script>
+</body>
+</html>

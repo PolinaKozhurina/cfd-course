@@ -29,6 +29,12 @@
   // cid текущей страницы — берём из <html data-course="…">.
   // Если задан и у студента есть courseGroups[cid], используем per-course путь.
   var pageCid = (document.documentElement.getAttribute('data-course') || '');
+  // Личные отметки: <html data-checklist-personal="1">. Каждый участник ставит свою
+  // галочку: checklist/{item}.by.{uid} = {checked, fio, at}; поле checked документа —
+  // «отметил хотя бы один участник» (для старых счётчиков).
+  var personal = document.documentElement.getAttribute('data-checklist-personal') === '1';
+  var myFio = '';
+  var lastStates = {};
 
   // ===== Assign IDs to all checkboxes =====
   function initCheckboxes() {
@@ -132,6 +138,20 @@
       }
       return;
     }
+    if (personal) {
+      try {
+        var prev = (lastStates[itemId] && lastStates[itemId].by) || {};
+        var any = !!checked;
+        Object.keys(prev).forEach(function (u) { if (u !== currentUser.uid && prev[u] && prev[u].checked) any = true; });
+        var mine = {}; mine[currentUser.uid] = { checked: !!checked, fio: myFio || currentUser.email, email: currentUser.email,
+          at: firebase.firestore.FieldValue.serverTimestamp() };
+        await db.collection('groups').doc(userGroup).collection('checklist').doc(itemId).set({
+          by: mine, checked: any, checkedBy: currentUser.email,
+          timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch (e) { console.warn('Could not save checkbox state:', e); }
+      return;
+    }
     try {
       await db.collection('groups').doc(userGroup).collection('checklist').doc(itemId).set({
         checked: checked,
@@ -144,6 +164,16 @@
   }
 
   function applyStates(states) {
+    lastStates = states;
+    if (personal && currentUser) {
+      for (const cb of checkboxes) {
+        const st = states[cb.id], my = st && st.by && st.by[currentUser.uid];
+        cb.el.checked = !!(my && my.checked);
+      }
+      updateProgressBar();
+      document.dispatchEvent(new CustomEvent('cfd-checklist-states', { detail: { states: states, group: userGroup } }));
+      return;
+    }
     for (const cb of checkboxes) {
       if (states[cb.id]) {
         cb.el.checked = !!states[cb.id].checked;
@@ -429,6 +459,7 @@
         } catch(e3) {}
       }
       
+      myFio = fio;
       if (userEl) {
         // Красиво: 'sem2_group_02' → 'Группа 02', 'group_02' → 'Группа 02'
         var prettyGid = userGroup ? userGroup.replace(/^.*group_/, 'Группа ') : '';

@@ -66,17 +66,15 @@
       { id: 'R', num: '1', req: true, title: 'Репозиторий, сборка и запуск', items: [
         { id: 'z_readme', label: 'README', result: 'Состав группы и вклад каждого участника; сборка, расчёты и графики — каждое действие одной командой',
           auto: { files: ['README.md'] } },
-        { id: 'z_cmake', label: 'Сборка CMake', result: 'C++17, режимы Debug и Release; сборка без предупреждений с -Wall -Wextra',
-          auto: { files: ['CMakeLists.txt'] } },
-        { id: 'z_ini', label: 'Входной файл', result: 'Все параметры расчёта задаются во входном файле; схема и решатель выбираются по имени, без перекомпиляции',
-          auto: { markers: ['INPUT_PARSE'], files: ['inputs/*.ini'], checks: [
-            { type: 'keys', file: 'inputs/sod.ini', keys: ['test', 'scheme', 'flux', 'N', 'cfl', 't_end', 'gamma', 'bc_left', 'bc_right'] }] } },
-        { id: 'z_runall', label: 'Все расчёты одной командой', result: 'scripts/run_all.sh выполняет все расчёты обязательной части, заполняет results/table.csv и строит графики',
-          auto: { files: ['scripts/run_all.sh'] } },
+        { id: 'z_cmake', label: 'Сборка одной командой', result: 'C++17, режимы отладки и оптимизации; сборка без предупреждений с -Wall -Wextra. Система сборки — на выбор группы',
+          auto: { files: ['**/CMakeLists.txt', '**/Makefile', '**/meson.build'], anyFile: true } },
+        { id: 'z_ini', label: 'Входной файл', result: 'Формат — свой. Во входном файле задаются задача, схема, решатель, сетка, число Куранта, момент окончания, γ, граничные условия; схема и решатель выбираются по имени, без перекомпиляции',
+          auto: { markers: ['INPUT_PARSE'] } },
+        { id: 'z_runall', label: 'Все расчёты одной командой', result: 'Одна команда (указана в README) выполняет все расчёты обязательной части, заполняет results/table.csv и строит графики' },
         { id: 'z_table', label: 'Сводная таблица', result: 'results/table.csv в формате, описанном на странице; одна строка — один расчёт',
           auto: { checks: [{ type: 'cols', file: T, cols: ['scheme', 'flux', 'test', 'N', 'CFL', 't_end', 'L1', 'Linf', 'cpu_s', 'steps', 'TV_growth'] }] } },
         { id: 'z_ctest', label: 'Автоматические тесты', result: 'ctest: точный решатель на пяти тестах Торо, сохранение массы, импульса и энергии; все тесты проходят',
-          auto: { markers: ['TEST_CONSERVATION'], files: ['tests/**'] } }
+          auto: { markers: ['TEST_CONSERVATION'] } }
       ]},
       { id: 'L', num: '2', req: true, title: 'Линейное уравнение переноса (§1–§11)', items: [
         { id: 'z_lin_classic', label: 'Классические схемы', result: '«Уголок», Лакса — Фридрихса, Лакса — Вендроффа, Бима — Уорминга',
@@ -92,8 +90,7 @@
             V('tvd_minmod', 'adv_step', 100, null, { field: 'TV_growth', max: 1e-10 }),
             V('tvd_superbee', 'adv_step', 100, null, { field: 'TV_growth', max: 1e-10 }),
             V('lax_wendroff', 'adv_step', 100, null, { field: 'TV_growth', min: 1e-3, max: null })] } },
-        { id: 'z_lin_plots', label: 'Графики', result: 'Профили после пяти периодов для всех схем; погрешность от N в логарифмических осях с наклонами',
-          auto: { files: ['results/linear/*.png'] } }
+        { id: 'z_lin_plots', label: 'Графики', result: 'Профили после пяти периодов для всех схем; погрешность от N в логарифмических осях с наклонами' }
       ]},
       { id: 'X', num: '3', req: true, title: 'Лагранжева газовая динамика: схема «крест» (§12–§14, §24–§26)', items: [
         { id: 'z_cross', label: 'Схема «крест»', result: 'Разнесённая сетка: скорость в узлах, плотность, давление и энергия в ячейках; условие Куранта §14',
@@ -105,8 +102,7 @@
         { id: 'z_cross_tests', label: 'Расчёты', result: 'Задача Сода и тест Торо 3 для всех форм вязкости и без вязкости; сравнение с точным решением в переменных Эйлера',
           auto: { checks: [
             { type: 'rows', file: T, where: { test: 'sod', N: 200 }, need: { scheme: ['cross_q0', 'cross_q1', 'cross_q2', 'cross_q12'] } },
-            { type: 'rows', file: T, where: { test: 'toro3', N: 200 }, need: { scheme: ['cross_q2', 'cross_q12'] } }],
-            files: ['results/cross/*.png'] } }
+            { type: 'rows', file: T, where: { test: 'toro3', N: 200 }, need: { scheme: ['cross_q2', 'cross_q12'] } }] } }
       ]},
       { id: 'S', num: '4', req: true, title: 'Решатели задачи Римана (§15–§20)', items: [
         { id: 'z_rs_exact', label: 'Точный решатель', result: 'Метод Ньютона, начальное приближение по правилу §15.8, отбор решения, проверка вакуума',
@@ -119,8 +115,7 @@
         { id: 'z_rs_iface', label: 'Единый интерфейс', result: 'Все решатели реализуют один интерфейс и выбираются по имени из входного файла',
           auto: { markers: ['RIEMANN_FACTORY'] } },
         { id: 'z_rs_compare', label: 'Сравнение решателей', result: 'Схема Годунова с каждым решателем: задача Сода и тесты Торо 1–5 при N = 100; погрешность и время',
-          auto: { checks: [{ type: 'rows', file: T, where: { scheme: 'godunov', N: 100 }, need: { flux: FLUXES, test: ['sod'].concat(TORO) } }],
-            files: ['results/riemann/*.png'] } }
+          auto: { checks: [{ type: 'rows', file: T, where: { scheme: 'godunov', N: 100 }, need: { flux: FLUXES, test: ['sod'].concat(TORO) } }] } }
       ]},
       { id: 'E', num: '5', req: true, title: 'Схемы для уравнений Эйлера (§15, §15а, §15б, §21–§23)', items: [
         { id: 'z_godunov', label: 'Схема Годунова', result: 'Первый порядок, поток через решатель Римана (§15)', auto: { markers: ['GODUNOV_STEP'] } },
@@ -141,9 +136,9 @@
           auto: { checks: [O('godunov', 'smooth', 0.85), O('gkr', 'smooth', 1.8), O('eno3', 'smooth', 2.7), O('weno5', 'smooth', 4.5), O('maccormack', 'smooth', 1.8),
             { type: 'rows', file: T, where: { test: 'smooth', N: 160 }, need: { scheme: EULER } }] } },
         { id: 'z_cmp_sod', label: 'Задача Сода', result: 'Все схемы п. 5 при N = 200 на одном рисунке с точным решением; ширина размытия ударной волны и контактного разрыва',
-          auto: { checks: [{ type: 'rows', file: T, where: { test: 'sod', N: 200 }, need: { scheme: EULER } }], files: ['results/sod/*.png'] } },
+          auto: { checks: [{ type: 'rows', file: T, where: { test: 'sod', N: 200 }, need: { scheme: EULER } }] } },
         { id: 'z_cmp_toro', label: 'Тесты Торо 1–5', result: 'Все схемы п. 5 при N = 100 и 200; плотность, скорость, давление, точное решение',
-          auto: { checks: [{ type: 'rows', file: T, where: { N: 100 }, need: { scheme: EULER, test: TORO } }], files: ['results/toro/*.png'] } },
+          auto: { checks: [{ type: 'rows', file: T, where: { N: 100 }, need: { scheme: EULER, test: TORO } }] } },
         { id: 'z_cmp_conv', label: 'Сходимость на разрывных решениях', result: 'Задача Сода, N = 50…800, все схемы: погрешность от N и средний порядок',
           auto: { checks: [{ type: 'rows', file: T, where: { test: 'sod' }, need: { scheme: EULER, N: [50, 100, 200, 400, 800] } }] } },
         { id: 'z_cmp_time', label: 'Время счёта', result: 'Время цикла по времени без ввода-вывода (cpu_s) в каждой строке таблицы; характеристики машины в results/compare/machine.txt',
@@ -184,7 +179,7 @@
       // ================= НЕОБЯЗАТЕЛЬНАЯ ЧАСТЬ =================
       { id: 'I', num: '9', req: false, title: 'Входной файл и управление расчётом', items: [
         { id: 'o_ini_full', label: 'Полный входной файл', result: 'Реконструкция, ограничитель, метод по времени, моменты вывода, формат вывода, произвольные кусочно-постоянные начальные данные',
-          auto: { checks: [{ type: 'keys', file: 'inputs/sod.ini', keys: ['recon', 'limiter', 'time', 'output_times', 'output_format'] }] } },
+          auto: { markers: ['INPUT_OPTIONS'] } },
         { id: 'o_ini_validate', label: 'Проверка входных данных', result: 'Сообщение об ошибке с именем ключа и номером строки; неизвестный ключ, отрицательное N, CFL > 1 — отказ до начала расчёта',
           auto: { markers: ['INPUT_VALIDATE'] } },
         { id: 'o_meta', label: 'Сведения о запуске', result: 'В каждую выходную папку копируется входной файл, записываются хэш коммита, дата, компилятор и флаги',
@@ -200,16 +195,15 @@
           auto: { markers: ['CHECKPOINT_ROTATE'] } }
       ]},
       { id: 'Q', num: '11', req: false, title: 'Запуск на кластере', items: [
-        { id: 'o_submit', label: 'Постановка в очередь одним файлом', result: 'scripts/cluster/submit.sh ставит в очередь расчёт и обработку результатов с зависимостью (sbatch --dependency=afterok)',
-          auto: { files: ['scripts/cluster/*'], checks: [{ type: 'grep', files: 'scripts/cluster/**', re: 'dependency\\s*=\\s*afterok|depend\\s*=\\s*afterok' }] } },
+        { id: 'o_submit', label: 'Постановка в очередь одним файлом', result: 'Один скрипт ставит в очередь расчёт и обработку результатов с зависимостью (sbatch --dependency=afterok или аналог)',
+          auto: { checks: [{ type: 'grep', files: '**', re: 'dependency\\s*=\\s*afterok|depend\\s*=\\s*afterok' }] } },
         { id: 'o_array', label: 'Массив задач', result: 'Серия расчётов по N и схемам — массив задач (--array), каждая задача пишет свою строку таблицы',
-          auto: { checks: [{ type: 'grep', files: 'scripts/cluster/**', re: '--array|#PBS\\s+-J' }] } },
+          auto: { checks: [{ type: 'grep', files: '**', re: '--array|#PBS\\s+-J' }] } },
         { id: 'o_modules', label: 'Окружение на кластере', result: 'Загрузка модулей компилятора и MPI, сборка на узле, описание в README' },
         { id: 'o_logs', label: 'Журналы', result: 'Журнал каждого запуска: время по этапам, число шагов, предупреждения; ошибки не теряются при постановке в очередь' }
       ]},
       { id: 'P', num: '12', req: false, title: 'Обработка результатов и графики', items: [
-        { id: 'o_plots', label: 'Графики одной командой', result: 'scripts/plots.py строит все рисунки по выходным файлам; расчётный код графики не рисует',
-          auto: { files: ['scripts/plots.py'] } },
+        { id: 'o_plots', label: 'Графики одной командой', result: 'Отдельная программа строит все рисунки по выходным файлам; расчётный код графики не рисует' },
         { id: 'o_vtk', label: 'Вывод VTK или HDF5', result: 'Поля открываются в ParaView; снимок экрана в results/paraview.png', auto: { markers: ['OUTPUT_VTK'] } },
         { id: 'o_anim', label: 'Анимация', result: 'Анимация распространения волн для задачи Сода и теста Торо 4', auto: { files: ['results/**/*.gif'] } },
         { id: 'o_report', label: 'Автоматический отчёт', result: 'Сводная таблица и рисунки собираются в один PDF или HTML-отчёт командой' }
@@ -221,7 +215,7 @@
         { id: 'o_sanit', label: 'Проверка памяти', result: 'Сборка с -fsanitize=address,undefined или valgrind: ошибок нет',
           auto: { checks: [{ type: 'grep', files: '**/CMakeLists.txt', re: 'fsanitize' }] } },
         { id: 'o_ci', label: 'Непрерывная интеграция', result: 'GitHub Actions: сборка и ctest при каждом коммите', auto: { files: ['.github/workflows/*'] } },
-        { id: 'o_doc', label: 'Документация интерфейсов', result: 'Doxygen или аналог для интерфейсов решателя, реконструкции и схемы', auto: { files: ['Doxyfile', 'docs/Doxyfile'] , anyFile: true } }
+        { id: 'o_doc', label: 'Документация интерфейсов', result: 'Doxygen или аналог для интерфейсов решателя, реконструкции и схемы', auto: { files: ['**/Doxyfile'] } }
       ]},
       { id: 'M', num: '14', req: false, title: 'Параллельный расчёт', items: [
         { id: 'o_omp', label: 'OpenMP', result: 'Параллельный цикл по граням и ячейкам; сборка без OpenMP остаётся рабочей', auto: { markers: ['OMP_LOOP'] } },

@@ -261,7 +261,7 @@
             var g6 = isFinite(v6) && (ch.max == null || v6 <= ch.max) && (ch.min == null || v6 >= ch.min);
             put(g6, ch.file + ': ' + ch.key + ' = ' + (isFinite(v6) ? fmt(v6) : '—'));
           } else if (ch.type === 'grep') {
-            var fs = matchFiles(paths, ch.files), re7 = new RegExp(ch.re, 'i'), hit7 = null;
+            var fs = matchFiles(paths, ch.files).filter(function (q) { return res.codeContents[q] != null; }), re7 = new RegExp(ch.re, 'i'), hit7 = null;
             for (var f = 0; f < fs.length && !hit7; f++) { var t7 = await text(fs[f]); if (t7 && re7.test(t7)) hit7 = fs[f]; }
             put(!!hit7, (hit7 ? hit7 + ' содержит ' : 'не найдено ') + ch.re.replace(/\\\\/g, '\\'));
           } else if (ch.type === 'count') {

@@ -114,3 +114,24 @@ describe('individual_grades — оценки по курсу', () => {
     await assertFails(getDoc(doc(db, 'individual_grades', 'other_nm')));
   });
 });
+
+describe('checklist — автопроверка репозитория только у преподавателя', () => {
+  beforeEach(async () => {
+    await seed(async db => {
+      await db.collection('groups').doc('nm_group_05').set({
+        courseId: 'nm', joinCode: 'Z', maxSize: 3, members: ['m1'], createdBy: 'm1', approved: true,
+      });
+    });
+  });
+
+  it('член группы ставит галочку, но не пишет _autocheck', async () => {
+    const db = await asStudent('m1', { courseGroups: { nm: 'group_05' } });
+    await assertSucceeds(setDoc(doc(db, 'groups', 'nm_group_05', 'checklist', 'z_cross'), { checked: true }));
+    await assertFails(setDoc(doc(db, 'groups', 'nm_group_05', 'checklist', '_autocheck'), { summary: {} }));
+  });
+
+  it('admin курса пишет _autocheck', async () => {
+    const db = await asAdminNm();
+    await assertSucceeds(setDoc(doc(db, 'groups', 'nm_group_05', 'checklist', '_autocheck'), { summary: {} }));
+  });
+});

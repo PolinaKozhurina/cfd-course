@@ -91,8 +91,9 @@ window.MathJax = { tex: { inlineMath: [['\\(','\\)']], displayMath: [['\\[','\\]
   <div class="row">
     <input type="text" id="acRepo" placeholder="https://github.com/владелец/репозиторий">
     <button class="btn sec" id="acSave" onclick="ZachetPage.saveRepo()">Сохранить ссылку</button>
-    <button class="btn" id="acRun" onclick="ZachetPage.runCheck()">▶ Проверить репозиторий</button>
+    <button class="btn" id="acRun" onclick="ZachetPage.runCheck()" style="display:none">▶ Проверить репозиторий</button>
   </div>
+  <div id="acNote" class="small">Автопроверку репозитория запускает преподаватель; её результат появится в столбце «Авто» и в строке ниже.</div>
   <div id="acStatus"></div>
   <div id="acSummary"></div>
 </div>
@@ -388,8 +389,23 @@ window.ZachetPage = (function () {
     open[id] = true; showNotes(id);
   }
 
+  var isTeacher = false;
+  async function detectTeacher(c) {
+    try {
+      var supers = (typeof ADMIN_EMAILS !== 'undefined') ? (Array.isArray(ADMIN_EMAILS) ? ADMIN_EMAILS : [ADMIN_EMAILS]) : [];
+      if (supers.indexOf(c.user.email) !== -1) return true;
+      var u = await c.db.collection('users').doc(c.user.uid).get();
+      var d = u.exists ? u.data() : {};
+      return d.isAdmin === true && Array.isArray(d.managedCourses) && d.managedCourses.indexOf('sem1') >= 0;
+    } catch (e) { return false; }
+  }
   document.addEventListener('cfd-checklist-ready', async function (e) {
     ctx = e.detail;
+    if (ctx.user) {
+      isTeacher = await detectTeacher(ctx);
+      $('acRun').style.display = isTeacher ? '' : 'none';
+      $('acNote').style.display = isTeacher ? 'none' : '';
+    }
     if (!ctx.user) { $('acWho').textContent = 'Войдите на сайт, чтобы видеть чек-лист своей группы.'; return; }
     if (!ctx.group || ctx.group.indexOf('sem1_') !== 0) {
       $('acWho').innerHTML = 'Вы не состоите в рабочей группе курса. Создайте группу или присоединитесь к ней по коду в <a href="../profile.html">профиле</a>.';
@@ -430,6 +446,7 @@ window.ZachetPage = (function () {
   }
 
   async function runCheck() {
+    if (!isTeacher) { alert('Автопроверку запускает преподаватель.'); return; }
     var url = $('acRepo').value.trim();
     if (!url) { alert('Укажите ссылку на репозиторий.'); return; }
     var btn = $('acRun'); btn.disabled = true;

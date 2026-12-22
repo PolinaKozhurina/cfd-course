@@ -119,10 +119,21 @@
     const count = document.getElementById('cp-count');
     // Если пункты размечены data-req="1" — показываем обязательные отдельно
     const req = checkboxes.filter(cb => cb.el.dataset.req === '1');
-    if (fill) fill.style.width = (req.length ? (req.filter(cb => cb.el.checked).length / req.length * 100).toFixed(0) : pct) + '%';
-    if (count) count.textContent = req.length
-      ? 'обязательные ' + req.filter(cb => cb.el.checked).length + ' / ' + req.length + ' · всего ' + checked + ' / ' + total
-      : checked + ' / ' + total;
+    const spec = window.CFD_ZACHET_SPEC?.[pageCid];
+    if (spec?.progress && req.length) {
+      const mine = new Set(checkboxes.filter(cb => cb.el.checked).map(cb => cb.id));
+      const score = spec.progress(it => mine.has(it.id));
+      if (fill) fill.style.width = score.percent + '%';
+      if (count) {
+        count.textContent = 'Мои отметки ' + score.total + ' · ' + score.label;
+        count.title = score.breakdown;
+      }
+    } else {
+      if (fill) fill.style.width = (req.length ? (req.filter(cb => cb.el.checked).length / req.length * 100).toFixed(0) : pct) + '%';
+      if (count) count.textContent = req.length
+        ? 'обязательные ' + req.filter(cb => cb.el.checked).length + ' / ' + req.length + ' · всего ' + checked + ' / ' + total
+        : checked + ' / ' + total;
+    }
     document.dispatchEvent(new CustomEvent('cfd-checklist-progress', { detail: { checked: checked, total: total } }));
   }
 

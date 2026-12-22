@@ -252,14 +252,24 @@
     return out;
   }
   sem1.items = flat(sem1);
-  sem1.teacherSummary = function (marks) {
+  sem1.progress = function (checked) {
     const required = sem1.items.filter(it => it.req);
     const optional = sem1.items.filter(it => !it.req);
-    const checked = it => marks?.[it.id]?.checked === true;
+    const main = required.filter(checked).length;
     const extra = optional.filter(checked);
-    return 'Принято обязательных ' + required.filter(checked).length + '/' + required.length +
-      ' · дополнительных ' + extra.length + '/' + optional.length +
-      extra.map(it => ' · ✓ ' + it.n + ' ' + it.label).join('');
+    const percent = 60 * main / required.length + 40 * extra.length / optional.length;
+    return {
+      percent, extra,
+      label: percent.toLocaleString('ru-RU', {maximumFractionDigits: 1}) + '%',
+      total: (main + extra.length) + '/' + sem1.items.length,
+      breakdown: 'обязательных ' + main + '/' + required.length + ' (вес 60%)' +
+        ' · дополнительных ' + extra.length + '/' + optional.length + ' (вес 40%)'
+    };
+  };
+  sem1.teacherSummary = function (marks) {
+    const score = sem1.progress(it => marks?.[it.id]?.checked === true);
+    return 'Преподаватель принял ' + score.total + ' · ' + score.label + ' · ' + score.breakdown +
+      score.extra.map(it => ' · ✓ ' + it.n + ' ' + it.label).join('');
   };
   sem1.byId = {};
   sem1.items.forEach(function (it) { sem1.byId[it.id] = it; });

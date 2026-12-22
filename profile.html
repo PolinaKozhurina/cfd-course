@@ -416,19 +416,36 @@ td{padding:5px 10px;border:1px solid var(--border)}
       + '<button data-a="repo-save" style="font-family:\'JetBrains Mono\',monospace;font-size:.75rem;padding:5px 12px;border-radius:5px;background:var(--accent);color:#fff;border:none;cursor:pointer">Сохранить</button>'
       + '<span class="wg-repo-status" style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem;color:var(--text3)"></span>'
       + '</div>'
-      + (d.repoUrl ? '<div style="font-size:.78rem;margin-top:.25rem"><a href="' + String(d.repoUrl).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener" style="color:var(--accent3)">' + String(d.repoUrl).replace(/</g, '&lt;') + '</a></div>' : '');
+      + '<div data-a="repo-link" style="font-size:.87rem;margin-top:.5rem;overflow-wrap:anywhere"></div>'
+      + (cid === 'sem1' ? '<a href="sem1/zachet.html" class="test-link">Открыть зачётный лист группы →</a>' : '');
+    function paintRepo(url) {
+      const box = root.querySelector('[data-a="repo-link"]');
+      box.textContent = url ? 'Проверьте адрес репозитория' : 'Ссылка не указана';
+      if (!url || !/^https?:\/\/\S+$/.test(url)) return;
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = url + ' ↗';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      box.replaceChildren(link);
+    }
+    paintRepo(d.repoUrl);
     root.querySelector('button[data-a="repo-save"]').onclick = async function(){
       var inp = root.querySelector('input[data-a="repo"]');
       var st = root.querySelector('.wg-repo-status');
       var v = (inp.value || '').trim();
       if (v && !/^https?:\/\/\S+$/.test(v)) { st.textContent = '✗ нужна ссылка вида https://…'; return; }
+      if (cid === 'sem1' && v && !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\/[^\s]*)?$/i.test(v)) {
+        st.textContent = 'Укажите https://github.com/владелец/репозиторий'; return;
+      }
       var me = firebase.auth().currentUser;
       if (!me) { st.textContent = '✗ не авторизован'; return; }
       this.disabled = true; st.textContent = 'сохраняю…';
       try {
         await db2.collection('groups').doc(d.gid).update({ repoUrl: v, repoUpdatedBy: me.email });
+        paintRepo(v);
         st.textContent = '✓ сохранено';
-        setTimeout(function(){ renderWgBlock(cid, root); }, 600);
+        this.disabled = false;
       } catch (e) {
         st.textContent = '✗ ' + (e && e.message ? e.message : e);
         this.disabled = false;

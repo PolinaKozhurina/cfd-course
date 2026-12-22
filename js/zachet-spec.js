@@ -252,6 +252,15 @@
     return out;
   }
   sem1.items = flat(sem1);
+  sem1.teacherSummary = function (marks) {
+    const required = sem1.items.filter(it => it.req);
+    const optional = sem1.items.filter(it => !it.req);
+    const checked = it => marks?.[it.id]?.checked === true;
+    const extra = optional.filter(checked);
+    return 'Принято обязательных ' + required.filter(checked).length + '/' + required.length +
+      ' · дополнительных ' + extra.length + '/' + optional.length +
+      extra.map(it => ' · ✓ ' + it.n + ' ' + it.label).join('');
+  };
   sem1.byId = {};
   sem1.items.forEach(function (it) { sem1.byId[it.id] = it; });
   sem1.markers = [];

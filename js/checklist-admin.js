@@ -56,7 +56,6 @@ function loadChecklistProgress(openGid) {
     g.clApprovals = approvals;
     function refresh() {
       const items = g.checklistItems || {};
-      const n = required.filter(it => approvals[it.id]?.checked).length;
       const auto = g.checklistAuto?.summary;
       row.querySelector('.cl-repo').innerHTML = clRepoLink(g.repoUrl);
       row.querySelector('.cl-names').textContent = g.members.map(m => {
@@ -64,8 +63,9 @@ function loadChecklistProgress(openGid) {
         return (m.fio || m.email || 'Участник').split(' ')[0] + ' ' + count;
       }).join(' · ');
       row.querySelector('.cl-progress').textContent = 'Самооценка ' + (g.checklistReqChecked || 0) + '/' + required.length +
-        ' · у всех ' + (g.checklistReqAll || 0) + '\nПринято ' + n + '/' + required.length +
-        (auto ? ' · Авто ' + auto.reqPass + '/' + auto.reqTotal : '');
+        ' · у всех ' + (g.checklistReqAll || 0) +
+        (auto ? ' · Авто ' + auto.reqPass + '/' + auto.reqTotal : '') +
+        '\n' + spec.teacherSummary(approvals);
       row.querySelector('small').textContent = 'Отметки · ' + (g.checklistLastUpdate || '—');
       if (view.gid === gid) view.update();
     }
@@ -156,14 +156,13 @@ function showGroupChecklistSpec(gid, spec) {
     q('.cl-members').textContent = g.members.map(name).join(' · ');
     q('.cl-auto').textContent = auto?.summary ? 'Автопроверка · ' + (auto.repo || '') + ' · ' + (auto.sha || '').slice(0,7) + ' · ' +
       (auto.at ? new Date(auto.at).toLocaleString('ru') : '') + ' · ' + (auto.authors || []).map(a => a.name+' ('+a.commits+')').join(', ') : 'Автопроверка ещё не проводилась';
-    let visible = 0, accepted = 0;
+    let visible = 0;
     for (const {b,block,rows} of sections) {
       const show = !section || section === b.id || section === (b.req ? 'req' : 'opt');
       let shown = 0;
       for (const {it,row,check,comment} of rows) {
         const st = items[it.id] || {};
         const ad = g.clApprovals[it.id] || {};
-        if (ad.checked && it.req) accepted++;
         const match = !status || ({pending:!ad.checked, claimed:st.checked || g.members.some(m => st.by?.[m.uid]?.checked), accepted:ad.checked, comment:ad.comment})[status];
         row.hidden = !(show && match && (it.n+' '+it.label+' '+it.result).toLowerCase().includes(search));
         if (row.hidden) continue;
@@ -184,7 +183,7 @@ function showGroupChecklistSpec(gid, spec) {
       visible += shown;
     }
     q('output').textContent = (visible ? 'Показано ' + visible + '/' + spec.items.length : 'Нет совпадений') +
-      ' · Принято обязательных ' + accepted + '/' + spec.items.filter(it => it.req).length;
+      ' · ' + spec.teacherSummary(g.clApprovals);
   };
   q('[type=search]').oninput = q('.cl-section').onchange = q('.cl-status').onchange = view.update;
   view.update();

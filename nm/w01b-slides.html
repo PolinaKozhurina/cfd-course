@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru" data-course="nm"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Численные методы · Виды погрешностей и машинная арифметика</title>
+<link rel="stylesheet" href="course.css"><link rel="stylesheet" href="../css/academic.css">
+<style>
+.trace td,.trace th{padding:.17em .5em}
+.intro .conditions{background:#eff5ff;padding:1em;border-left:3px solid #16467c;color:#092958}
+.intro pre{font-size:.91em;line-height:1.55}
+.intro figure{background:white;color:#092958;--bg2:#eff5ff;--text:#092958;--accent:#0f407a;--text2:#26476d;--border:#95afd0}
+.intro figure svg{margin:auto}
+@media(min-width:800px){.deck .intro.solo{max-width:46em}.intro.solo svg{max-height:42vh}}
+.deck main{width:min(94%,74em)}
+.deck .panel.solo{max-width:49em}
+.deck .derivation .formula{font-size:1.04em;margin:.5em 0;line-height:1.46}
+.deck .derivation .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.25}
+.deck .derivation .frac>span:first-child{border-bottom:1px solid;padding:0 .22em .12em}
+.deck .derivation .frac>span+span{padding-top:.12em}
+.deck .derivation .formula sub,.deck .derivation .formula sup{font-size:.72em}
+.deck .derivation .relation{color:#085a56;font-weight:bold}
+.deck .derivation .formula{color:#072754}
+@media(min-width:781px){.deck .derivation{grid-template-columns: .95fr 1.05fr}}
+@media(max-width:780px){.deck .derivation .formula{font-size:.96em}.deck .controls{gap:.55em}}
+</style></head>
+<body class="deck"><main><nav class="links"><a href="w01.html#errors">§ 1.2. Виды погрешностей и машинная арифметика</a><a href="index.html">Численные методы</a><a href="w01-slides.html">← § 1.1. Предмет курса</a></nav>
+<section class="panel solo"><div><div class="kicker">§ 1.2 · 01</div><h2>Виды погрешностей</h2><p>Расчёт дал 42 °C, термометр показывает 40 °C. Прежде чем менять программу, установим, откуда могли взяться эти два градуса.</p><table><thead><tr><th>Источник</th><th>Как проверить</th></tr></thead><tbody><tr><td>Модель</td><td>Учесть теплоотдачу с поверхности стержня.</td></tr><tr><td>Исходные данные</td><td>Изменить температуропроводность в пределах её погрешности.</td></tr><tr><td>Метод</td><td>Уменьшить шаг по длине вдвое и шаг по времени вчетверо.</td></tr><tr><td>Округление</td><td>Повторить расчёт с большей разрядностью.</td></tr></tbody></table></div></section>
+<section class="panel"><div><div class="kicker">§ 1.2 · 02</div><h2>Абсолютная и относительная погрешности</h2><p>Абсолютная погрешность — модуль разности результата и точного значения. Относительная — отношение абсолютной погрешности к модулю точного значения, если оно отлично от нуля.</p><div class="formula">Δ = |x − x₀|,   δ = Δ / |x₀|</div></div><div><h2>Взвешивание покрытия</h2><p>Показания 1500,02 и 1500,05 г дают разность 30 мг. Каждое измерение может ошибаться на 10 мг. Если ошибки противоположны, граница ошибки разности равна 20 мг.</p><div class="formula">От 10 до 50 мг. Требование «не менее 20 мг» подтвердить нельзя.</div></div></section>
+<section class="panel"><div><div class="kicker">§ 1.2 · 03</div><h2>Машинное эпсилон</h2><p>Расстояние от единицы до ближайшего большего числа в данном формате. Начнём с e = 1. Пока 1 + e/2 отличается от 1, делим e на два. Последнее значение e даёт искомый шаг.</p><div class="formula">float · 2⁻²³<br>double · 2⁻⁵²</div></div><div><h2>Машинный нуль</h2><p>Наименьшее положительное представимое число с учётом субнормальных чисел. Начнём с z = 1. Пока z/2 больше нуля, делим z на два. Последнее положительное z и есть машинный нуль.</p><div class="formula">float · 2⁻¹⁴⁹<br>double · 2⁻¹⁰⁷⁴</div></div></section>
+<section class="panel solo"><div><div class="kicker">§ 1.2 · 04</div><h2>Почему порядок сложения важен</h2><p>У числа A = 2²⁴ = 16 777 216 следующий сосед во float равен A + 2. Сумма A + 1 лежит посередине и округляется до A. При четырёх отдельных прибавлениях каждая единица теряется.</p><div class="formula">Прямой проход  ·  A → A → A → A → A<br>Обратный проход  ·  1 → 2 → 3 → 4 → A + 4</div><p>При обратном проходе единицы сначала складываются между собой. Четвёрка занимает ровно два шага сетки и прибавляется без потери.</p></div></section>
+<section class="panel solo trace"><div><div class="kicker">§ 1.2 · 05</div><h2>Как работает компенсация Кэхэна</h2><p>Начнём с s = A и c = 0. Для каждой единицы считаем y = 1 − c, затем t = s + y. Находим c = (t − s) − y, после чего заменяем s на t.</p><table><thead><tr><th>Шаг</th><th>y</th><th>t</th><th>t − s</th><th>c</th></tr></thead><tbody><tr><td>1</td><td>1</td><td>A</td><td>0</td><td>−1</td></tr><tr><td>2</td><td>2</td><td>A + 2</td><td>2</td><td>0</td></tr><tr><td>3</td><td>1</td><td>A + 4</td><td>2</td><td>1</td></tr><tr><td>4</td><td>0</td><td>A + 4</td><td>0</td><td>0</td></tr></tbody></table><p>Сначала c = −1 возвращает потерянную единицу. Затем c = 1 учитывает округление вверх, и четвёртая единица уже входит в сумму.</p></div></section>
+<section class="panel solo"><div><div class="kicker">§ 1.2 · 06</div><h2>Что ограничивает точность?</h2><p>Обусловленность задачи характеризует чувствительность ответа к малым изменениям данных. В задаче о покрытии неточность взвешивания сохраняется даже при точном вычитании.</p><p>Устойчивость алгоритма характеризует влияние вычислительных ошибок. Например, при x = 10⁻¹⁶ в double сумма 1 + x округляется до 1. Первая запись даёт нуль. Во второй числитель сохраняет малое x.</p><div class="formula">√(1 + x) − 1 = x / (√(1 + x) + 1) ≈ 5 · 10⁻¹⁷</div></div></section>
+<div class="controls"><button id="prev">← Назад</button><span id="position" aria-live="polite"></span><button id="next">Далее →</button></div></main><script src="../js/slide-tools.js"></script><script src="slides.js"></script></body></html>

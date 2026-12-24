@@ -3,6 +3,7 @@
   const lab = mount.dataset.lab;
   let close;
   function ready(remote, user) {
+    if (lab === 'p08') window.mountPhotons?.();
     const shell = mount.querySelector('.editor-shell');
     const input = shell.querySelector('textarea');
     const button = shell.querySelector('button');

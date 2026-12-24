@@ -69,7 +69,7 @@ h1{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;line-he
   const typeset = () => { if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([app]).catch(() => {}); else setTimeout(typeset, 300); };
 
   let user = null, sess = null, attempt = null, offset = 0, timerId = null, pollId = null, finished = false;
-  // Пробный режим: сеанс читает преподаватель курса, когда тест закрыт или его нет в списке допущенных.
+  // Пробный режим: сеанс доступен для предварительного просмотра, когда тест закрыт или его нет в списке допущенных.
   let preview = false;
   const answers = {};          // локальная копия: номер вопроса → индекс варианта
   const pending = {};          // ещё не сохранённые на сервере
@@ -90,7 +90,7 @@ h1{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;line-he
 
   // Ждём открытия: документ сеанса виден студенту только при открытом тесте.
   function waitOpen() {
-    msg("Тест закрыт", "Тест открывает преподаватель на занятии для отмеченных присутствующими. Страница обновится сама, когда тест откроется.");
+    msg("Тест закрыт", "Тест доступен на занятии после отметки о присутствии. Страница обновится сама, когда тест откроется.");
     clearInterval(pollId);
     pollId = setInterval(async () => { const s = await loadSession(); if (s) { clearInterval(pollId); route(); } }, 5000);
   }
@@ -122,7 +122,7 @@ h1{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;line-he
     const n = CFDQuiz.roundQuestions(sess).length, min = Math.round((sess.durationSec || 900) / 60);
     const re = round() > 1;
     msg(re ? "Повторное голосование · раунд " + round() : "Перед началом",
-      preview ? '<b>Пробный режим преподавателя.</b> Попытка не попадает в результаты студентов; после завершения сразу показывается разбор.'
+      preview ? '<b>Пробный режим.</b> Попытка не попадает в результаты студентов; после завершения сразу показывается разбор.'
               : (re ? 'Обсудите вопросы с соседом и попробуйте убедить друг друга. Затем ответьте ещё раз — каждый сам за себя.' : ""),
       '<ul><li>' + n + ' ' + (re ? 'вопр. для повторного ответа' : 'вопросов') + ', в каждом один верный вариант.</li>'
       + '<li>На весь тест — <b>' + min + ' мин</b>. Отсчёт начинается с нажатия кнопки и не останавливается при закрытии страницы.</li>'
@@ -164,11 +164,11 @@ h1{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;line-he
     };
     updCnt(); typeset();
     clearInterval(timerId); timerId = setInterval(tick, 250); tick();
-    // Если преподаватель закроет тест, перестаём принимать ответы.
+    // Если тест закрыт, перестаём принимать ответы.
     clearInterval(pollId);
     if (!preview) pollId = setInterval(async () => {
       const s = await loadSession();
-      if (!s || !s.open || (Number(s.round) || 1) !== round()) await finish(true, "Преподаватель закрыл тест.");
+      if (!s || !s.open || (Number(s.round) || 1) !== round()) await finish(true, "Тест закрыт.");
     }, 10000);
   }
 
@@ -215,12 +215,12 @@ h1{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;line-he
     finished = true; clearInterval(timerId);
     const a = await loadAttempt(); const n = a ? Object.keys(a.answers || {}).length : 0;
     msg("Ответы приняты", (why ? why + " " : "") + "Сохранено ответов: " + n + " из " + (sess ? order().length : 0) + ".",
-      '<p>Результаты и разбор появятся на этой странице, когда преподаватель откроет ответы. Если начнётся повторное голосование, страница переключится сама.</p>');
+      '<p>Результаты и разбор появятся на этой странице, после открытия ответов. Если начнётся повторное голосование, страница переключится сама.</p>');
     clearInterval(pollId);
     pollId = setInterval(async () => {
       const s = await loadSession(); if (!s) return;
       if (s.showAnswers && !s.open) { clearInterval(pollId); sess = s; showReview(); return; }
-      // Переголосование: преподаватель удалил попытки и открыл новый раунд.
+      // Переголосование: попытки удалены, открыт новый раунд.
       if (s.open && !(await loadAttempt())) newRound();
     }, 5000);
   }

@@ -243,9 +243,27 @@
     return [10,'u ≈ '+num(u)+'. Модуль невязки равен '+num(Math.abs(r))+'.'];
   }
 
+  function photons(step,test,show) {
+    const U=[0.1,0.9],mu=2,d=0.5;
+    let m=0,i=1,l;
+    show(()=>row('U',U,i-1)+'μ = 2 см⁻¹ · d = 0,5 см<br>i = '+i+' · m = '+m+
+      (l==null?'':'<br>ℓ ≈ '+num(l)+' см<svg viewBox="0 0 360 94"><rect x="60" y="12" width="200" height="70" fill="#d2e6f4"/><path d="M8 46H'+(l>=d?330:60+400*l)+'" stroke="#1b3853" stroke-width="3"/><circle cx="'+(l>=d?330:60+400*l)+'" cy="46" r="6" fill="'+(l>=d?'#00685d':'#96451c')+'"/></svg>'));
+    step(1,'','Для проверки возьмём два заданных случайных числа из примера под схемой. Индексы от 1 до 2.');
+    step(2,'m = 0; i = 1;','Начинаем с пустого счётчика.');
+    while(test(3,'i <= N',i<=U.length)){
+      l=-Math.log(U[i-1])/mu;
+      step(4,'l = -log(U[i]) / mu;','Вычисляем расстояние до первого столкновения.',true);
+      if(test(5,'l >= d',l>=d)){
+        m++;step(6,'++m;','Частица дошла до детектора без столкновения.');
+      }
+      const msg=l<d?'Столкновение произошло внутри пластины. Счётчик не меняется.':'Прохождение учтено.';
+      i++;l=null;step(7,'++i;',msg);
+    }
+    return [8,'Прошла одна из двух частиц. m/N = '+num(m/U.length)+'.'];
+  }
   const examples={
     w01:{1:heat},w01b:{5:sums,7:kahan},w03:{3:differences,4:polynomial},
-    w09:{3:lu},w10:{2:sweep,3:iterate(false),4:iterate(true)},w11:{3:root}
+    w08:{4:photons},w09:{3:lu},w10:{2:sweep,3:iterate(false),4:iterate(true)},w11:{3:root}
   };
   function openPlayer(source,algorithm) {
     const frames=run(algorithm);

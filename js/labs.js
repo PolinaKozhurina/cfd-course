@@ -117,17 +117,17 @@
       div.className = "teacher-note " + (r.status === "rejected" ? "rejected" : "remark");
       div.setAttribute("data-for", id);
       const when = r.at && r.at.toDate ? r.at.toDate().toLocaleString("ru-RU", { timeZone: "Europe/Moscow", dateStyle: "short", timeStyle: "short" }) : "";
-      div.innerHTML = "<b>" + (r.status === "rejected" ? "✗ Отклонено преподавателем — задание не засчитано" : "Замечание преподавателя") + "</b>"
+      div.innerHTML = "<b>" + (r.status === "rejected" ? "✗ Задание не засчитано" : "Замечание к решению") + "</b>"
         + esc(r.note)
         + (r.status === "rejected"
-            ? '<div class="when">Исправьте решение и запустите проверку снова; засчитать задание заново может только преподаватель.' + (when ? " · " + when : "") + "</div>"
+            ? '<div class="when">Исправьте решение и запустите проверку снова. После этого потребуется повторная ручная проверка.' + (when ? " · " + when : "") + "</div>"
             : (when ? '<div class="when">' + when + "</div>" : ""));
       shell.parentNode.insertBefore(div, shell.nextSibling);
       // Отклонённая задача: красный статус у самой задачи (перезапуск проверки его перепишет, пометка останется).
       if (r.status === "rejected") {
         const task = shell.closest(".task");
         const v = task && task.querySelector("[data-verdict]");
-        if (v) { v.className = "verdict err"; v.innerHTML = '<span class="status-dot err"></span>✗ отклонено преподавателем — см. пометку под задачей'; }
+        if (v) { v.className = "verdict err"; v.innerHTML = '<span class="status-dot err"></span>✗ задание не засчитано, см. комментарий ниже'; }
       }
     });
     // Счётчик страницы: «решено N из T · отклонено K». updateProgUI объявлена в оболочке
@@ -490,7 +490,7 @@
           const pp = await API.loadProgress(user.uid, opts.cid, prev.id);
           if (!API.passed(pp, prev)) {
             if (!isCourseAdmin) {
-              showMsg("🔒 Сначала предыдущая лаба", "Эта лаба откроется после того, как преподаватель зачтёт «" + prev.title + "» (сделано " + ((pp && pp.done) || 0) + " из " + (prev.total || "?") + ", ориентир для зачёта — " + (prev.pass || "?") + "). <a href=\"" + (prev.href ? prev.href.split("/").pop() : prev.id + "-lab.html") + "\" style=\"color:#b44a2d\">Перейти к ней →</a>");
+              showMsg("🔒 Сначала завершите предыдущую работу", "Работа откроется после зачёта за «" + prev.title + "» (сделано " + ((pp && pp.done) || 0) + " из " + (prev.total || "?") + ", ориентир для зачёта — " + (prev.pass || "?") + "). <a href=\"" + (prev.href ? prev.href.split("/").pop() : prev.id + "-lab.html") + "\" style=\"color:#b44a2d\">Перейти к ней →</a>");
               return;
             }
           }
@@ -503,9 +503,9 @@
             // Админ курса ключ читать вправе — значит записи просто нет.
             showMsg("⚙ Ключ лабы не внесён", "Вы админ курса, но в Firestore нет ключа <code>lab_keys/" + opts.cid + "_" + opts.lab + "</code>. Откройте админку → вкладка «Лабы» и вставьте ключ этой лабораторной (он печатается скриптом tools/lab_encrypt.py).");
           } else if (keyErr) {
-            showMsg("⏳ Лаба закрыта", "Ключ заданий недоступен. Если вы преподаватель — проверьте, что у вашего профиля стоит isAdmin и курс «" + opts.cid + "» есть в managedCourses. Если вы студент — лабораторную открывает преподаватель на занятии для отмеченных присутствующими.");
+            showMsg("⏳ Работа закрыта", "Ключ заданий недоступен. Для управления курсом проверьте, что у вашего профиля стоит isAdmin и курс «" + opts.cid + "» есть в managedCourses. Доступ к работе открывается на занятии после отметки о присутствии.");
           } else {
-            showMsg("⏳ Лаба закрыта", "Преподаватель открывает лабораторную на занятии для отмеченных присутствующими. Если вы на паре и отмечены — попросите открыть доступ и обновите страницу.");
+            showMsg("⏳ Работа закрыта", "Доступ к работе открывается на занятии после отметки о присутствии. Если вы на паре и отмечены — попросите открыть доступ и обновите страницу.");
           }
           return;
         }
@@ -514,7 +514,7 @@
         catch (e) { showMsg("Ошибка", "Не удалось загрузить задания: " + e.message); return; }
         let html;
         try { html = await API.decrypt(enc, keyB64); }
-        catch (e) { showMsg("Ошибка", "Ключ не подходит к заданиям. Сообщите преподавателю."); return; }
+        catch (e) { showMsg("Ошибка", "Ключ не подходит к заданиям."); return; }
         const remote = await API.loadProgress(user.uid, opts.cid, opts.lab);
         mount.innerHTML = html;
         // Скрипты из innerHTML не исполняются — пересоздаём их.
@@ -545,11 +545,11 @@
         if (mounted && !allowed) {
           mounted = false;
           if (typeof opts.onClosed === "function") opts.onClosed();
-          showMsg("🔒 Лаба закрыта", (late ? "Время вышло (" + hhmm(until) + " МСК). " : "Преподаватель закрыл доступ. ") + "Ваш прогресс сохранён — он виден в личном кабинете.");
+          showMsg("🔒 Работа закрыта", (late ? "Время вышло (" + hhmm(until) + " МСК). " : "Доступ закрыт. ") + "Ваш прогресс сохранён — он виден в личном кабинете.");
         } else if (!mounted && !isCourseAdmin && listed && early) {
           if (!waitShown) { waitShown = true; showMsg("⏳ Откроется в " + hhmm(from) + " МСК", "Задание откроется автоматически" + (until !== null ? " и будет доступно до " + hhmm(until) + " МСК" : "") + ". Обновлять страницу не нужно."); }
         } else if (!mounted && !isCourseAdmin && listed && late) {
-          showMsg("🔒 Лаба закрыта", "Время вышло (" + hhmm(until) + " МСК). Ваш прогресс сохранён — он виден в личном кабинете.");
+          showMsg("🔒 Работа закрыта", "Время вышло (" + hhmm(until) + " МСК). Ваш прогресс сохранён — он виден в личном кабинете.");
         } else if (!mounted && !opening && (fromSnapshot || allowed)) {
           waitShown = false; opening = true;
           try { await tryOpen(); } finally { opening = false; }

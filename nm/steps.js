@@ -350,7 +350,7 @@
     observer.observe(map);
     next.focus({preventScroll:true});
   }
-  const slug=location.pathname.split('/').pop().split('.')[0];
+  const slug=document.body.dataset.lecture || location.pathname.split('/').pop().split('.')[0];
   for(const [id,algorithm] of Object.entries(examples[slug]||{})){
     const diagram=document.getElementById('flow-'+id);
     const button=document.createElement('button');

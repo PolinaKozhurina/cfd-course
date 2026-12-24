@@ -535,11 +535,14 @@
     box.onclick = function (e) { if (e.target === box) box.remove(); };
   }
 
-  // Автозапуск: если это страница внутри курса — включаем блокировку.
-  document.addEventListener("DOMContentLoaded", enforceLecturePage);
-  if (document.readyState !== "loading") enforceLecturePage();
-
-  // На главной / странице курса — декорируем карточки.
-  document.addEventListener("DOMContentLoaded", decorateCards);
-  if (document.readyState !== "loading") decorateCards();
+  // В состоянии interactive событие DOMContentLoaded ещё может быть впереди.
+  function initializePage() {
+    enforceLecturePage();
+    decorateCards();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializePage, { once: true });
+  } else {
+    initializePage();
+  }
 })();

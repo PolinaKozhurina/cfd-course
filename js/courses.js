@@ -62,7 +62,7 @@ window.CFD_LABS = {
     { id: 'p11', title: 'Лаба 11 · Равновесие нагретой пластины', href: 'nm/w11-lab.html', total: 1, pass: 1 },
     { id: 'p12', title: 'Лаба 12 · Быстрый и медленный датчики', href: 'nm/w12-lab.html', total: 1, pass: 1 },
     // standalone: вне цепочки зачётов (не требует зачёта предыдущей и не открывается вместе с ней).
-    { id: 'k1', title: 'Полусеместровое задание · §1–§5', href: 'nm/k1-lab.html', total: 3, pass: 2, standalone: true },
+    { id: 'k1', title: 'Полусеместровое задание · § 2–6', href: 'nm/k1-lab.html', total: 3, pass: 2, standalone: true },
   ],
 };
 
@@ -70,8 +70,8 @@ window.CFD_LABS = {
 // см. js/quiz.js, tools/quiz_upload.py). Страница — {course}/test.html?id=…
 window.CFD_QUIZZES = {
   nm: [
-    { id: 't01', title: 'Тест 1 · Машинная арифметика, ряды, интерполяция (§1–§4)', href: 'nm/test.html?id=t01' },
-    { id: 't02', title: 'Тест 2 · Метод наименьших квадратов (§5)', href: 'nm/test.html?id=t02' },
-    { id: 't03', title: 'Тест 3 · Системы линейных уравнений (§9)', href: 'nm/test.html?id=t03' },
+    { id: 't01', title: 'Тест 1 · Машинная арифметика, ряды, интерполяция (§ 2–5)', href: 'nm/test.html?id=t01' },
+    { id: 't02', title: 'Тест 2 · Метод наименьших квадратов (§ 6)', href: 'nm/test.html?id=t02' },
+    { id: 't03', title: 'Тест 3 · Системы линейных уравнений (§ 10)', href: 'nm/test.html?id=t03' },
   ],
 };

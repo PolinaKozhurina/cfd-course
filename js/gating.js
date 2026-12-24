@@ -377,7 +377,7 @@
         const h4 = card.querySelector("h4");
         const label = h4 ? (h4.textContent || "").trim() : lec;
         if (cid === "nm" && m[1] === "w01b") return;
-        out.push({ lec: lec, href: hr, label: cid === "nm" && lec === "w01" ? "§ 1.1 и § 1.2. Предмет курса и виды погрешностей" : label });
+        out.push({ lec: lec, href: hr, label: cid === "nm" && lec === "w01" ? "§ 1 и § 2. Предмет курса и виды погрешностей" : label });
       });
       return out;
     },

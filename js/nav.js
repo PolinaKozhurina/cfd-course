@@ -168,31 +168,31 @@
         semester: "5 семестр · Осень 2026",
         sections: [
           { title: "Основы", items: [
-              { href: "nm/w01.html", label: "§1.1 Предмет численных методов" },
-              { href: "nm/w01b.html", label: "§1.2 Виды погрешностей" },
-              { href: "nm/w02.html", label: "§2 Ряд Тейлора" }
+              { href: "nm/w01.html", label: "§ 1 Предмет численных методов" },
+              { href: "nm/w01b.html", label: "§ 2 Виды погрешностей" },
+              { href: "nm/w02.html", label: "§ 3 Ряд Тейлора" }
           ]},
           { title: "Интерполяция и МНК", items: [
-              { href: "nm/w03.html", label: "§3 Полиномиальная интерполяция" },
-              { href: "nm/w04.html", label: "§4 Чебышёв и сплайны" },
-              { href: "nm/w05.html", label: "§5 Метод наименьших квадратов" },
-              { href: "nm/k1-lab.html", label: "Полусеместровое 1 (§1–5)" }
+              { href: "nm/w03.html", label: "§ 4 Полиномиальная интерполяция" },
+              { href: "nm/w04.html", label: "§ 5 Чебышёв и сплайны" },
+              { href: "nm/w05.html", label: "§ 6 Метод наименьших квадратов" },
+              { href: "nm/k1-lab.html", label: "Полусеместровое 1 (§ 2–6)" }
           ]},
           { title: "Дифф., интегрирование, Монте-Карло", items: [
-              { href: "nm/w06.html", label: "§6 Численное дифференцирование" },
-              { href: "nm/w07.html", label: "§7 Численное интегрирование" },
-              { href: "nm/w08.html", label: "§8 Метод Монте-Карло" }
+              { href: "nm/w06.html", label: "§ 7 Численное дифференцирование" },
+              { href: "nm/w07.html", label: "§ 8 Численное интегрирование" },
+              { href: "nm/w08.html", label: "§ 9 Метод Монте-Карло" }
           ]},
           { title: "Системы линейных уравнений", items: [
-              { href: "nm/w09.html", label: "§9 Прямые методы и решатели" },
-              { href: "nm/w10.html", label: "§10 Обусловленность и итерации" },
-              { href: "nm/w11.html", label: "§11 Нелинейные уравнения" },
-              { href: "nm/w12.html", label: "§12 Жёсткие задачи" },
-              { href: "nm/w13.html", label: "§13 Итоговое занятие" }
+              { href: "nm/w09.html", label: "§ 10 Прямые методы и решатели" },
+              { href: "nm/w10.html", label: "§ 11 Обусловленность и итерации" },
+              { href: "nm/w11.html", label: "§ 12 Нелинейные уравнения" },
+              { href: "nm/w12.html", label: "§ 13 Жёсткие задачи" },
+              { href: "nm/w13.html", label: "§ 14 Итоговое занятие" }
           ]}
         ],
         extras: [
-          { href: "nm/index.html", label: "Обзор курса и программа §9–13" }
+          { href: "nm/index.html", label: "Обзор курса и программа § 10–14" }
         ]
       },
       {

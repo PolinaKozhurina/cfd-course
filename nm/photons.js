@@ -88,6 +88,15 @@ window.mountPhotons = () => {
     play.textContent='Пауза';
     timer=setInterval(()=>draw(n<12?1:n<100?4:n<1000?30:200),100);
   };
+  box.snapshot=()=>{
+    stop();
+    if(!n)draw(5);
+    const copy=get('svg').cloneNode(true);
+    copy.querySelector('#trails').replaceChildren(document.createComment('tracks'));
+    const scene=copy.outerHTML.replaceAll('id="','id="trace-').replaceAll('url(#','url(#trace-');
+    const before=n>history.length?{n:n-history.length,m:m-history.filter(t=>t.passed).length}:null;
+    return {scene,history:history.slice(),total:n,d,mu,before};
+  };
   reset.onclick=input.oninput=clear;
   clear();
 };

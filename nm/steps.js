@@ -244,23 +244,40 @@
   }
 
   function photons(step,test,show) {
-    const U=[0.1,0.9],mu=2,d=0.5;
-    let m=0,i=1,l;
-    show(()=>row('U',U,i-1)+'μ = 2 см⁻¹ · d = 0,5 см<br>i = '+i+' · m = '+m+
-      (l==null?'':'<br>ℓ ≈ '+num(l)+' см<svg viewBox="0 0 360 94"><rect x="60" y="12" width="200" height="70" fill="#d2e6f4"/><path d="M8 46H'+(l>=d?330:60+400*l)+'" stroke="#1b3853" stroke-width="3"/><circle cx="'+(l>=d?330:60+400*l)+'" cy="46" r="6" fill="'+(l>=d?'#00685d':'#96451c')+'"/></svg>'));
-    step(1,'','Для проверки возьмём два заданных случайных числа из примера под схемой. Индексы от 1 до 2.');
-    step(2,'m = 0; i = 1;','Начинаем с пустого счётчика.');
-    while(test(3,'i <= N',i<=U.length)){
-      l=-Math.log(U[i-1])/mu;
-      step(4,'l = -log(U[i]) / mu;','Вычисляем расстояние до первого столкновения.',true);
-      if(test(5,'l >= d',l>=d)){
-        m++;step(6,'++m;','Частица дошла до детектора без столкновения.');
-      }
-      const msg=l<d?'Столкновение произошло внутри пластины. Счётчик не меняется.':'Прохождение учтено.';
-      i++;l=null;step(7,'++i;',msg);
+    const {d,mu,history,total,before,scene}=document.getElementById('photons').snapshot();
+    let m=0,i=1,visible=0,current=null;
+    const picture=()=>{
+      const tracks=history.slice(0,visible).map((t,j)=>{
+        const y=65+t.slot*10,x=t.passed?541:202+288*t.length;
+        const color=t.passed?'#00685d':'#96451c';
+        return '<g stroke="'+color+'" stroke-width="3" opacity="'+(j===visible-1?1:.38)+'"><path d="M109 '+y+'H'+x+'"/><circle cx="'+x+'" cy="'+y+'" r="4" fill="white"/></g>';
+      }).join('');
+      return scene.replace('<!--tracks-->',tracks)+'<div class="ph-stats"><span>i = '+i+'</span><span>N = '+total+'</span><b>m = '+m+'</b></div>'+
+        'd = '+num(d)+' см · μ = '+num(mu)+' см⁻¹'+
+        (current?'<br>U = '+num(current.u)+' · ℓ ≈ '+num(current.length)+' см':'');
+    };
+    show(picture);
+    step(1,'',before?'Воспроизводим последние 12 частиц вашей серии. Толщина и случайные числа сохранены.':'Берём частицы из опыта выше. Если запусков ещё нет, показываем первые пять частиц.');
+    step(2,'m = 0; i = 1;','В начале серии счётчик равен нулю.');
+    if(before){
+      m=before.m;i=before.n+1;
+      step(3,'i <= N','После '+before.n+' испытаний прошли '+m+' частиц. Разберём оставшиеся по одной.');
     }
-    return [8,'Прошла одна из двух частиц. m/N = '+num(m/U.length)+'.'];
+    for(const t of history){
+      step(3,'i <= N',i+' ≤ '+total+'. Берём U['+i+'] = '+num(t.u)+'.');
+      current=t;visible++;
+      step(4,'l = -log(U[i]) / mu;','Свободный пробег ℓ = −ln('+num(t.u)+') / '+num(mu)+' ≈ '+num(t.length)+' см.',true);
+      step(5,'l >= d',t.passed?'Да. Без столкновения частица достигла детектора.':'Нет. Первое столкновение внутри пластины. Пропускаем увеличение m.');
+      if(t.passed){
+        m++;step(6,'++m;','Детектор зарегистрировал частицу. Счётчик вырос с '+(m-1)+' до '+m+'.');
+      }
+      i++;current=null;
+      step(7,'++i;','Обработано '+(i-1)+' из '+total+'. Текущая доля прохождений '+num(m/(i-1))+'.');
+    }
+    step(3,'i <= N',i+' > '+total+'. Все частицы учтены.');
+    return [8,'Прошли '+m+' из '+total+'. Доля m/N = '+num(m/total)+'.'];
   }
+
   const examples={
     w01:{1:heat},w01b:{5:sums,7:kahan},w03:{3:differences,4:polynomial},
     w08:{4:photons},w09:{3:lu},w10:{2:sweep,3:iterate(false),4:iterate(true)},w11:{3:root}
@@ -268,7 +285,7 @@
   function openPlayer(source,algorithm) {
     const frames=run(algorithm);
     const dialog=document.createElement('dialog');
-    dialog.className='step-player';
+    dialog.className=algorithm===photons?'step-player photon-player':'step-player';
     dialog.setAttribute('aria-label',source.getAttribute('aria-label').replace(/^Увеличить рисунок\. /,''));
     dialog.innerHTML='<header><b></b><button type="button">Закрыть</button></header>'+
       '<div class="stage"><div class="map"></div><div class="state" aria-live="polite"></div></div>'+
@@ -303,6 +320,9 @@
       const state=get('.state');
       state.innerHTML=(f.code?'<small>Фрагмент C++ · расчёт в браузере на JavaScript</small><pre>'+escape(f.code)+'</pre>':'')+
         '<p>'+escape(f.message)+'</p>'+f.html;
+      if(algorithm===photons && f.block===4 && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+        state.querySelector('svg > g:last-child > g:last-child path')?.animate([{strokeDasharray:'450',strokeDashoffset:450},{strokeDasharray:'450',strokeDashoffset:0}],{duration:540});
+      }
       state.scrollTop=0;
     }
     function seek(n){pause();render(n);}
@@ -326,7 +346,7 @@
     dialog.onclose=()=>{observer.disconnect();pause();dialog.remove();};
     document.body.append(dialog);
     dialog.showModal();
-    render(0);
+    render(algorithm===photons?1:0);
     observer.observe(map);
     next.focus({preventScroll:true});
   }
@@ -339,6 +359,12 @@
     button.textContent='Пройти по блок-схеме';
     button.onclick=()=>openPlayer(diagram.querySelector('svg.chart'),algorithm);
     diagram.querySelector('summary').after(button);
+    if(algorithm===photons){
+      const another=button.cloneNode(true);
+      another.onclick=button.onclick;
+      another.textContent='Разобрать серию по блокам';
+      document.querySelector('#photons button').parentNode.append(another);
+    }
   }
   const comparison=document.getElementById('sum-compare');
   if(comparison) {

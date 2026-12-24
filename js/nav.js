@@ -169,7 +169,7 @@
         sections: [
           { title: "Основы", items: [
               { href: "nm/w01.html", label: "§1.1 Предмет численных методов" },
-              { href: "nm/w01.html#errors", label: "§1.2 Виды погрешностей" },
+              { href: "nm/w01b.html", label: "§1.2 Виды погрешностей" },
               { href: "nm/w02.html", label: "§2 Ряд Тейлора" }
           ]},
           { title: "Интерполяция и МНК", items: [

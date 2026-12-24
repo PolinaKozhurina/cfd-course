@@ -33,6 +33,7 @@
   }
   function pageLecId() {
     const f = location.pathname.split("/").pop() || "";
+    if (pageCid() === "nm" && f === "w01b.html") return "w01";
     return f.replace(/\.html?$/i, "") || "index";
   }
   function docId(cid, lec) { return cid + "_" + lec; }
@@ -371,11 +372,12 @@
         const hr = card.getAttribute("href") || "";
         const m = hr.match(/([^\/]+)\.html?$/i);
         if (!m) return;
-        const lec = m[1];
+        const lec = cid === "nm" && m[1] === "w01b" ? "w01" : m[1];
         if (/^index$/i.test(lec) || /^([a-z]+\-)?reference$/i.test(lec) || /^practice$/i.test(lec) || /-lab$/i.test(lec)) return; // закрытые лабы — свой доступ (js/labs.js)
         const h4 = card.querySelector("h4");
         const label = h4 ? (h4.textContent || "").trim() : lec;
-        out.push({ lec: lec, href: hr, label: label });
+        if (cid === "nm" && m[1] === "w01b") return;
+        out.push({ lec: lec, href: hr, label: cid === "nm" && lec === "w01" ? "§ 1.1 и § 1.2. Предмет курса и виды погрешностей" : label });
       });
       return out;
     },
@@ -422,7 +424,7 @@
         // Извлечь lecId: basename без .html.
         const m = href.match(/([^\/]+)\.html?$/i);
         if (!m) return;
-        const lec = m[1];
+        const lec = cid === "nm" && m[1] === "w01b" ? "w01" : m[1];
         if (/^index$/i.test(lec) || /^([a-z]+\-)?reference$/i.test(lec) || /^practice$/i.test(lec) || /-lab$/i.test(lec)) return; // закрытые лабы — свой доступ (js/labs.js)
         const data = lecMap[lec];
         const releasedAt = data && data.releasedAt || null;

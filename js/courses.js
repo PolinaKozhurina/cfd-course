@@ -49,16 +49,18 @@ window.cfdGradeScheme = function (cid) {
 // лаба открывается студенту только после зачёта по предыдущей.
 window.CFD_LABS = {
   nm: [
-    { id: 'w01', title: 'Лаба 1 · Точное суммирование и катастрофа вычитания', href: 'nm/w01-lab.html', total: 18, pass: 16 },
-    { id: 'w02', title: 'Лаба 2 · Ряды Тейлора: точность, сходимость, знакопеременность', href: 'nm/w02-lab.html', total: 12, pass: 9 },
-    { id: 'w03', title: 'Лаба 3 · Полиномиальная интерполяция и феномен Рунге', href: 'nm/w03-lab.html', total: 11, pass: 9 },
-    { id: 'w04', title: 'Лаба 4 · Чебышёвские узлы и кубический сплайн', href: 'nm/w04-lab.html', total: 11, pass: 9 },
-    { id: 'w05', title: 'Лаба 5 · Метод наименьших квадратов', href: 'nm/w05-lab.html', total: 14, pass: 12 },
-    { id: 'w06', title: 'Лаба 6 · Разностные формулы и уравнение переноса', href: 'nm/w06-lab.html', total: 2, pass: 2 },
-    { id: 'w07', title: 'Лаба 7 · Квадратуры и метод Рунге — Кутты', href: 'nm/w07-lab.html', total: 2, pass: 2 },
-    { id: 'w08', title: 'Лаба 8 · Метод Монте-Карло', href: 'nm/w08-lab.html', total: 2, pass: 2 },
-    { id: 'w10', title: 'Лаба 10 · Обусловленность и итерационные методы', href: 'nm/w10-lab.html', total: 2, pass: 2 },
-    { id: 'w11', title: 'Лаба 11 · Нелинейные уравнения и системы', href: 'nm/w11-lab.html', total: 2, pass: 2 },
+    { id: 'p01', title: 'Лаба 1 · Масса плёнки на стекле', href: 'nm/w01-lab.html', total: 1, pass: 1 },
+    { id: 'p02', title: 'Лаба 2 · Температура чувствительного элемента', href: 'nm/w02-lab.html', total: 1, pass: 1 },
+    { id: 'p03', title: 'Лаба 3 · Калибровка датчика давления', href: 'nm/w03-lab.html', total: 1, pass: 1 },
+    { id: 'p04', title: 'Лаба 4 · Профиль прогиба балки', href: 'nm/w04-lab.html', total: 1, pass: 1 },
+    { id: 'p05', title: 'Лаба 5 · Жёсткость лабораторной пружины', href: 'nm/w05-lab.html', total: 1, pass: 1 },
+    { id: 'p06', title: 'Лаба 6 · Ускорение тележки', href: 'nm/w06-lab.html', total: 1, pass: 1 },
+    { id: 'p07', title: 'Лаба 7 · Работа при сжатии пружины', href: 'nm/w07-lab.html', total: 1, pass: 1 },
+    { id: 'p08', title: 'Лаба 8 · Пропускание светового фильтра', href: 'nm/w08-lab.html', total: 1, pass: 1 },
+    { id: 'p09', title: 'Лаба 9 · Нагрев двух блоков', href: 'nm/w09-lab.html', total: 1, pass: 1 },
+    { id: 'p10', title: 'Лаба 10 · Температура внутри теплоизоляции', href: 'nm/w10-lab.html', total: 1, pass: 1 },
+    { id: 'p11', title: 'Лаба 11 · Равновесие нагретой пластины', href: 'nm/w11-lab.html', total: 1, pass: 1 },
+    { id: 'p12', title: 'Лаба 12 · Быстрый и медленный датчики', href: 'nm/w12-lab.html', total: 1, pass: 1 },
     // standalone: вне цепочки зачётов (не требует зачёта предыдущей и не открывается вместе с ней).
     { id: 'k1', title: 'Полусеместровое задание · §1–§5', href: 'nm/k1-lab.html', total: 3, pass: 2, standalone: true },
   ],

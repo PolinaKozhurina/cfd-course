@@ -490,7 +490,7 @@
           const pp = await API.loadProgress(user.uid, opts.cid, prev.id);
           if (!API.passed(pp, prev)) {
             if (!isCourseAdmin) {
-              showMsg("🔒 Сначала предыдущая лаба", "Эта лаба откроется после того, как преподаватель зачтёт «" + prev.title + "» (сделано " + ((pp && pp.done) || 0) + " из " + (prev.total || "?") + ", ориентир для зачёта — " + (prev.pass || "?") + "). <a href=\"" + prev.id + "-lab.html\" style=\"color:#b44a2d\">Перейти к ней →</a>");
+              showMsg("🔒 Сначала предыдущая лаба", "Эта лаба откроется после того, как преподаватель зачтёт «" + prev.title + "» (сделано " + ((pp && pp.done) || 0) + " из " + (prev.total || "?") + ", ориентир для зачёта — " + (prev.pass || "?") + "). <a href=\"" + (prev.href ? prev.href.split("/").pop() : prev.id + "-lab.html") + "\" style=\"color:#b44a2d\">Перейти к ней →</a>");
               return;
             }
           }

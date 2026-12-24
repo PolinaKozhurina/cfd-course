@@ -185,7 +185,9 @@
           { title: "Системы линейных уравнений", items: [
               { href: "nm/w09.html", label: "§9 Прямые методы и решатели" },
               { href: "nm/w10.html", label: "§10 Обусловленность и итерации" },
-              { href: "nm/w11.html", label: "§11 Нелинейные уравнения" }
+              { href: "nm/w11.html", label: "§11 Нелинейные уравнения" },
+              { href: "nm/w12.html", label: "§12 Жёсткие задачи" },
+              { href: "nm/w13.html", label: "§13 Итоговое занятие" }
           ]}
         ],
         extras: [
@@ -280,7 +282,7 @@
     '#cfd-nav .ham{display:none;background:none;border:none;cursor:pointer;padding:4px;color:#6b5d4f}',
     '#cfd-nav .ham svg{display:block}',
     // Mobile
-    '@media(max-width:720px){',
+    '@media(max-width:1240px){',
     '  #cfd-nav .nav-items{display:none;position:absolute;top:38px;left:0;right:0;background:#f5f0e8;border-bottom:1px solid #d9cfc0;flex-direction:column;align-items:stretch;padding:8px 12px;gap:2px;max-height:80vh;overflow-y:auto}',
     '  #cfd-nav .nav-items.mob-open{display:flex}',
     '  #cfd-nav .ham{display:block}',
@@ -436,7 +438,7 @@
     btn.addEventListener('click', function(e) {
       var grp = btn.parentElement;
       // On mobile, toggle the touch-open class
-      if (window.innerWidth <= 720) {
+      if (window.innerWidth <= 1240) {
         e.preventDefault();
         grp.classList.toggle('touch-open');
       }

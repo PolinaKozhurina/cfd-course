@@ -57,6 +57,24 @@
   }
   const article = document.querySelector('.reader article');
   if(!article) return;
+  const contents = document.querySelector('.reader .contents');
+  if (contents) {
+    const list = contents.querySelector('ol');
+    const smallScreen = window.matchMedia('(max-width: 940px)');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.textContent = 'Содержание параграфа';
+    list.id = 'section-list';
+    toggle.setAttribute('aria-controls', list.id);
+    function setOpen(open) {
+      list.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+    toggle.onclick = () => setOpen(list.hidden);
+    contents.prepend(toggle);
+    setOpen(!smallScreen.matches);
+    smallScreen.addEventListener('change', () => setOpen(!smallScreen.matches));
+  }
   function fit() {
     const math = [...article.querySelectorAll('mjx-container')];
     for (const el of math) el.style.zoom = '';
